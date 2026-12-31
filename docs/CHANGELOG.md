@@ -4,6 +4,30 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 c] — AI Concierge, Module 4: accurate refund and enquiry answers
+
+### Added
+- AI tool `check_refund_eligibility`: the backend works out the refund cutoff and
+  eligibility, and Gemini only explains the result.
+- `backend/tests/ai.tools.test.ts` (26 tests). Run from `backend/`:
+  `npx jest --preset ts-jest`.
+
+### Fixed
+- The assistant could promise a refund that `cancelBooking()` would refuse, because it
+  counted the hours itself.
+- The assistant agreed to 1100 guests although the online enquiry form accepts 1000.
+  `get_business_info` now takes `guestCount` and returns the form's limit separately
+  from package sizes.
+
+Only `ai.tools.ts` changed. Booking, refund and enquiry rules and all data are unchanged.
+
+### Verification
+- `tsc --noEmit`, backend build and 26 tests pass. The tests run the real
+  `cancelBooking()` and `createEnquiry()` beside the tools and compare the results.
+  Also checked with real Gemini, including a customer arguing for a refund.
+
+---
+
 ## [2027-01-01 b] — AI Concierge, Module 3: chat widget on the public site
 
 ### Added

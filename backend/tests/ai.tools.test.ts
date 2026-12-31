@@ -1,0 +1,245 @@
+/**
+ * AI tool tests. No database, network or payment gateway is touched.
+ *
+ * Run from backend/:  npx jest --preset ts-jest
+ *
+ * The parity tests call the real cancelBooking() and createEnquiry(), so if a
+ * business rule changes there and not in the AI tool, they fail.
+ */
+import { Hotel } from "../src/modules/hotel/models/hotel.model";
+import { HotelBooking } from "../src/modules/hotel/models/hotelBooking.model";
+import { cancelBooking } from "../src/modules/hotel/booking.service";
+import { createEnquiry } from "../src/modules/hall/enquiry.service";
+import * as hallService from "../src/modules/hall/hall.service";
+import * as contentService from "../src/modules/content/content.service";
+import * as settingsService from "../src/modules/settings/settings.service";
+import { runTool, toolDefinitions } from "../src/modules/ai/ai.tools";
+import { chat } from "../src/modules/ai/ai.service";
+
+const mockGemini = jest.fn();
+jest.mock("@google/genai", () => ({
+  GoogleGenAI: jest.fn(() => ({ interactions: { create: mockGemini } })),
+}));
+jest.mock("../src/modules/settings/settings.service");
+jest.mock("../src/modules/content/content.service");
+jest.mock("../src/utils/email.util");
+jest.mock("../src/utils/razorpay.util");
+jest.mock("../src/modules/hall/hall.service", () => ({
+  ...jest.requireActual("../src/modules/hall/hall.service"),
+  listHalls: jest.fn(),
+  listPackages: jest.fn(),
+  getHallById: jest.fn(),
+  isDateOpenForEnquiry: jest.fn(),
+}));
+
+const settings = jest.mocked(settingsService);
+const hall = {
+  _id: "64a1f9c9e1b2c3d4e5f60001",
+  name: "Test Hall",
+  seatedCapacity: 300,
+  floatingCapacity: 1000,
+  minimumNoticeDays: 7,
+  contactPhone: "9999999999",
+  spaces: [],
+  eventTypes: [],
+  features: [],
+};
+
+const call = async (name: string, args: unknown) => {
+  const { result, isError } = await runTool(name, args);
+  return { ...JSON.parse(result), isError };
+};
+const refund = (args: unknown) => call("check_refund_eligibility", args);
+
+/** Runs the real cancelBooking() at a given moment and reports what it decided. */
+async function bookingServiceRefunds(checkIn: string, at: string): Promise<boolean | "closed"> {
+  jest.setSystemTime(new Date(at));
+  const booking = {
+    _id: "b1",
+    status: "confirmed",
+    guestEmail: "guest@example.com",
+    advancePaid: 1000,
+    checkInDate: new Date(checkIn),
+    bookingReference: "7V-TEST",
+    hotelId: "h1",
+  };
+  let decided: boolean | undefined;
+  jest.spyOn(HotelBooking, "findOne").mockResolvedValue(booking as never);
+  jest.spyOn(HotelBooking, "findByIdAndUpdate").mockResolvedValue(booking as never);
+  jest.spyOn(HotelBooking, "findOneAndUpdate").mockImplementation(((_: unknown, update: any) => {
+    decided = update.$set.refundEligible;
+    return Promise.resolve({ ...booking, ...update.$set });
+  }) as never);
+  try {
+    await cancelBooking("7V-TEST", { guestEmail: "guest@example.com" });
+  } catch (err) {
+    if (/Only future bookings/.test((err as Error).message)) return "closed";
+    throw err;
+  }
+  return decided!;
+}
+
+// cancelBooking() sends its emails without waiting for them, so its log lines can
+// arrive after a test has ended.
+beforeAll(() => {
+  console.log = () => {};
+});
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date("2027-01-01T06:00:00Z") });
+  jest.spyOn(Hotel, "findById").mockResolvedValue({ name: "Test Hotel" } as never);
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  delete process.env.CANCELLATION_FREE_WINDOW_HOURS;
+  settings.getStoredSettingValue.mockResolvedValue(undefined);
+  settings.getPublicSettings.mockResolvedValue({ booking: {}, legal: {} });
+  jest.mocked(contentService.getFaqs).mockResolvedValue([]);
+  jest.mocked(contentService.getActiveOffers).mockResolvedValue([]);
+  jest.mocked(hallService.listHalls).mockResolvedValue([hall] as never);
+  jest.mocked(hallService.getHallById).mockResolvedValue(hall as never);
+  jest.mocked(hallService.isDateOpenForEnquiry).mockResolvedValue(false);
+  jest.mocked(hallService.listPackages).mockResolvedValue([
+    { name: "Royal", priceLabel: "On request", suitableForMinGuests: 800, suitableForMaxGuests: 1200 },
+  ] as never);
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+  mockGemini.mockReset();
+});
+
+describe("check_refund_eligibility", () => {
+  // Check-in 20 Jan 2027, 24-hour window: the cutoff is 19 Jan, 5:30 am in India.
+  const checkIn = "2027-01-20";
+
+  test.each([
+    ["well before the cutoff", "2027-01-15", "10:00", "eligible"],
+    ["one minute before the cutoff", "2027-01-19", "05:29", "eligible"],
+    ["exactly at the cutoff", "2027-01-19", "05:30", "eligible"],
+    ["one minute after the cutoff", "2027-01-19", "05:31", "not_eligible"],
+    ["10 am the day before (the wrong answer found in the audit)", "2027-01-19", "10:00", "not_eligible"],
+    ["23 hours before a 2 pm check-in", "2027-01-19", "15:00", "not_eligible"],
+    ["just before the check-in date begins", "2027-01-20", "05:29", "not_eligible"],
+    ["when the check-in date begins", "2027-01-20", "05:30", "cannot_cancel_online"],
+  ])("%s", async (_name, cancelDate, cancelTime, status) => {
+    const result = await refund({ checkIn, cancelDate, cancelTime });
+    expect(result.status).toBe(status);
+    expect(result.refundEligible).toBe(status === "eligible");
+    expect(result.refundCutoff.iso).toBe("2027-01-19T00:00:00.000Z");
+    expect(result.refundCutoff.indiaTime).toMatch(/19 January 2027.*5:30 am/i);
+
+    const actual = await bookingServiceRefunds(checkIn, `${cancelDate}T${cancelTime}:00+05:30`);
+    expect(actual).toBe(status === "cannot_cancel_online" ? "closed" : status === "eligible");
+  });
+
+  test("matches cancelBooking() to the millisecond, for several windows", async () => {
+    for (const hours of [0, 12, 24, 48, 72]) {
+      settings.getStoredSettingValue.mockResolvedValue(hours);
+      const cutoff = new Date(checkIn).getTime() - hours * 3_600_000;
+      for (const offset of [-1, 0, 1]) {
+        const at = new Date(cutoff + offset).toISOString();
+        const actual = await bookingServiceRefunds(checkIn, at); // also sets "now"
+        const tool = await refund({ checkIn });
+        expect([hours, offset, tool.refundEligible]).toEqual([hours, offset, actual === true]);
+      }
+    }
+  });
+
+  test("window comes from the admin setting, then env, then 24", async () => {
+    process.env.CANCELLATION_FREE_WINDOW_HOURS = "48";
+    expect((await refund({ checkIn })).refundCutoff.iso).toBe("2027-01-18T00:00:00.000Z");
+    settings.getStoredSettingValue.mockResolvedValue(72);
+    expect((await refund({ checkIn })).refundCutoff.iso).toBe("2027-01-17T00:00:00.000Z");
+  });
+
+  test("a date without a time", async () => {
+    expect((await refund({ checkIn, cancelDate: "2027-01-18" })).status).toBe("eligible");
+    const cutoffDay = await refund({ checkIn, cancelDate: "2027-01-19" });
+    expect(cutoffDay.status).toBe("depends_on_time");
+    expect(cutoffDay.refundEligible).toBeNull();
+    expect((await refund({ checkIn, cancelDate: "2027-01-20" })).refundEligible).toBe(false);
+  });
+
+  test("month, year and leap-day boundaries", async () => {
+    const iso = async (date: string) => (await refund({ checkIn: date })).refundCutoff.iso;
+    expect(await iso("2027-02-01")).toBe("2027-01-31T00:00:00.000Z");
+    expect(await iso("2028-01-01")).toBe("2027-12-31T00:00:00.000Z");
+    expect(await iso("2028-03-01")).toBe("2028-02-29T00:00:00.000Z");
+  });
+
+  test.each([
+    [{}],
+    [{ checkIn: "2027-02-30" }],
+    [{ checkIn, cancelDate: "tomorrow" }],
+    [{ checkIn, cancelDate: "2027-01-19", cancelTime: "25:00" }],
+    [{ checkIn, cancelTime: "10:00" }],
+  ])("rejects bad arguments %j", async (args) => {
+    expect((await refund(args)).isError).toBe(true);
+  });
+});
+
+describe("marriage hall enquiry limit", () => {
+  const info = (guestCount?: number) => call("get_business_info", { topic: "marriage_hall", guestCount });
+
+  test.each([
+    [800, true],
+    [1000, true],
+    [1001, false],
+    [1100, false],
+    [1200, false],
+  ])("%i guests: online form allowed = %s", async (guestCount, allowed) => {
+    const result = await info(guestCount);
+    expect(result.onlineEnquiry.canSubmitOnline).toBe(allowed);
+    expect(result.enquiryUrl).toBe(allowed ? "/marriage-hall/availability" : undefined);
+    if (!allowed) expect(result.onlineEnquiry.answer).toContain("must call the team on 9999999999");
+
+    // The date is mocked as taken, so an accepted count fails later, on the date.
+    const enquiry = createEnquiry({ hallId: hall._id, eventDate: "2027-06-01", guestCount } as never);
+    await expect(enquiry).rejects.toThrow(allowed ? /date is no longer available/ : /accommodates up to 1000/);
+  });
+
+  test("package size and form limit are separate", async () => {
+    const result = await info();
+    expect(result.packages[0].packageMaxGuests).toBe(1200);
+    expect(result.onlineEnquiry.maxGuestsAcceptedByForm).toBe(1000);
+  });
+
+  test("no form link when enquiries are switched off", async () => {
+    settings.getPublicSettings.mockResolvedValue({ booking: { hallEnquiriesEnabled: false }, legal: {} });
+    const result = await info(500);
+    expect(result.onlineEnquiry.canSubmitOnline).toBe(false);
+    expect(result.enquiryUrl).toBeUndefined();
+  });
+});
+
+describe("Gemini cannot change the result", () => {
+  test("extra arguments are ignored and the backend's decision is what goes back", async () => {
+    process.env.GEMINI_API_KEY = "test";
+    const args = {
+      checkIn: "2027-01-20",
+      cancelDate: "2027-01-19",
+      cancelTime: "10:00",
+      refundEligible: true,
+      status: "eligible",
+      freeWindowHours: 1,
+    };
+    mockGemini
+      .mockResolvedValueOnce({
+        steps: [{ type: "function_call", id: "c1", name: "check_refund_eligibility", arguments: args }],
+      })
+      .mockResolvedValueOnce({ steps: [], output_text: "No refund." });
+
+    await expect(chat({ message: "Refund?", history: [] })).resolves.toBe("No refund.");
+    const sent = mockGemini.mock.calls[1][0].input.at(-1);
+    expect(sent.type).toBe("function_result");
+    expect(JSON.parse(sent.result[0].text)).toMatchObject({ status: "not_eligible", refundEligible: false });
+  });
+
+  test("only the three registered tools run", async () => {
+    expect(toolDefinitions.map((tool) => tool.name)).toEqual([
+      "check_room_availability",
+      "get_business_info",
+      "check_refund_eligibility",
+    ]);
+    expect((await call("cancel_booking", {})).error).toBe("Unknown tool.");
+  });
+});

@@ -848,7 +848,7 @@ recent part back with each message.
 - `history`: optional, at most 10 items, `role` is `user` or `assistant`, each up to 4000 characters.
 
 Replies about rooms, prices, menus, packages, FAQs, offers and policies use live data
-through two internal read-only tools (`PROJECT_DOCUMENTATION.md` §13). The tools are not
+through three internal read-only tools (`PROJECT_DOCUMENTATION.md` §13). The tools are not
 endpoints. The assistant cannot book, cancel or take payment.
 
 **Response 200:** `{ "success": true, "data": { "reply": "..." } }`

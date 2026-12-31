@@ -1,15 +1,19 @@
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import * as hotelService from "../hotel/hotel.service";
 import * as restaurantService from "../restaurant/restaurant.service";
 import * as hallService from "../hall/hall.service";
 import * as contentService from "../content/content.service";
-import { getPublicSettings } from "../settings/settings.service";
+import { getPublicSettings, getStoredSettingValue } from "../settings/settings.service";
 import { ApiError } from "../../utils/apiError.util";
 import { BUSINESS_TOPICS, businessInfoArgsSchema, roomAvailabilityArgsSchema } from "./ai.validation";
 
 /**
- * The two tools the AI may use. Both only read, and only through the same
- * services the public website uses, so the AI can never see more than a visitor.
+ * The tools the AI may use. They only read, and only through the same services
+ * the public website uses, so the AI can never see more than a visitor.
+ *
+ * Anything that needs working out (rooms per group, refund cutoffs, limits) is
+ * worked out here. A language model is unreliable at date and number logic, so
+ * it only gets results to explain.
  *
  * `toolDefinitions` is what Gemini sees. `runTool` is what actually executes.
  */
@@ -50,8 +54,34 @@ export const toolDefinitions = [
           description:
             "hotel: details, facilities, check-in time, room types, FAQs. restaurant: timings, cuisine, dining areas, FAQs. restaurant_menu: dishes and prices. marriage_hall: capacity, facilities, packages, FAQs. offers: current offers for all three. booking_policies: advance payment, cancellation, published policies.",
         },
+        guestCount: {
+          type: "integer",
+          description:
+            "marriage_hall only: number of guests at the event. Always send it when the customer mentions a guest count",
+        },
       },
       required: ["topic"],
+    },
+  },
+  {
+    type: "function" as const,
+    name: "check_refund_eligibility",
+    description:
+      "Works out whether cancelling an online hotel booking would refund the advance. Use it for every question about a refund or cancellation that involves a date or time. Never calculate hours or eligibility yourself. Needs the check-in date: ask for it if missing.",
+    parameters: {
+      type: "object",
+      properties: {
+        checkIn: { type: "string", description: "Check-in date of the booking, YYYY-MM-DD" },
+        cancelDate: {
+          type: "string",
+          description: "Date the customer would cancel, YYYY-MM-DD. Leave out if they mean right now",
+        },
+        cancelTime: {
+          type: "string",
+          description: "Time they would cancel, 24-hour HH:MM, India time. Only if they mention a time",
+        },
+      },
+      required: ["checkIn"],
     },
   },
 ];
@@ -246,7 +276,12 @@ async function getRestaurantMenu() {
   };
 }
 
-async function getHallInfo() {
+// guestCount is only used for the marriage hall.
+const businessInfoWithGuestsSchema = businessInfoArgsSchema.extend({
+  guestCount: z.number().int().positive().optional(),
+});
+
+async function getHallInfo(guestCount?: number) {
   const [hall] = await hallService.listHalls();
   if (!hall) throw new ApiError(404, "Marriage hall details are not available right now.");
   const id = String(hall._id);
@@ -255,6 +290,13 @@ async function getHallInfo() {
     getFaqsAndOffers("hall", id),
     getPublicSettings(),
   ]);
+  // The same limit createEnquiry() enforces in enquiry.service.ts. A package can be
+  // listed for more guests than the online form accepts.
+  const onlineLimit = hall.floatingCapacity;
+  const enquiriesOpen = settings.booking.hallEnquiriesEnabled !== false;
+  const overLimit = guestCount !== undefined && guestCount > onlineLimit;
+  const canEnquireOnline = enquiriesOpen && !overLimit;
+
   return {
     name: hall.name,
     description: hall.description,
@@ -278,12 +320,26 @@ async function getHallInfo() {
       description: pkg.description,
       price: pkg.priceLabel, // text such as "On request", never a number
       inclusions: pkg.inclusions,
-      minGuests: pkg.suitableForMinGuests,
-      maxGuests: pkg.suitableForMaxGuests,
+      // What the package is designed for. Not the online enquiry limit.
+      packageMinGuests: pkg.suitableForMinGuests,
+      packageMaxGuests: pkg.suitableForMaxGuests,
     })),
-    enquiriesOpen: settings.booking.hallEnquiriesEnabled !== false,
+    onlineEnquiry: {
+      open: enquiriesOpen,
+      maxGuestsAcceptedByForm: onlineLimit,
+      ...(guestCount !== undefined ? { guestCount, canSubmitOnline: canEnquireOnline } : {}),
+      ...(overLimit
+        ? {
+            answer: `An event for ${guestCount} guests cannot be requested through the website, because the online form accepts at most ${onlineLimit}. The customer must call the team on ${hall.contactPhone}, who will confirm whether the venue and a package can host this many.`,
+            note: "Give this answer. A package's guest range is not a confirmation, so do not say yes to the event or the package. Do not include any /marriage-hall/availability link in this reply.",
+          }
+        : {
+            note: `The online form accepts up to ${onlineLimit} guests, even where a package is listed for more. Above that, the customer must call the team on ${hall.contactPhone}.`,
+          }),
+    },
     ...content,
-    enquiryUrl: "/marriage-hall/availability",
+    // Left out when the form would reject the enquiry, so it can't be offered.
+    ...(canEnquireOnline ? { enquiryUrl: "/marriage-hall/availability" } : {}),
   };
 }
 
@@ -310,14 +366,14 @@ async function getOffers() {
 
 async function getBookingPolicies() {
   const { booking, legal } = await getPublicSettings();
+  const freeWindowHours = await getFreeWindowHours();
   const published = (text: unknown) =>
     typeof text === "string" && text.trim() ? text.trim() : "Not published. The team must confirm.";
   return {
     hotel: {
       advancePaymentPercent: booking.hotelAdvancePercent,
-      // Mirrors cancelBooking() in booking.service.ts, which counts the hours to
-      // the start of the check-in date rather than to the check-in time.
-      cancellation: `Free up to ${booking.cancellationFreeWindowHours} hours before the check-in date begins: the advance paid is refunded. Later than that, the advance is not refunded.`,
+      cancellation: `The advance is refunded if the booking is cancelled at least ${freeWindowHours} hours before ${STAY_DATE_START} on the check-in date (not before the check-in time). Later than that, it is not refunded.`,
+      note: "For any specific date or time, use check_refund_eligibility. Never work it out yourself.",
     },
     restaurant: "Table reservations are confirmed instantly, with no payment.",
     marriageHall: "Enquiry only. A date is held only after the team confirms it, and nothing is charged online.",
@@ -329,7 +385,7 @@ async function getBookingPolicies() {
 }
 
 async function getBusinessInfo(rawArgs: unknown) {
-  const { topic } = businessInfoArgsSchema.parse(rawArgs);
+  const { topic, guestCount } = businessInfoWithGuestsSchema.parse(rawArgs);
   switch (topic) {
     case "hotel":
       return getHotelInfo();
@@ -338,7 +394,7 @@ async function getBusinessInfo(rawArgs: unknown) {
     case "restaurant_menu":
       return getRestaurantMenu();
     case "marriage_hall":
-      return getHallInfo();
+      return getHallInfo(guestCount);
     case "offers":
       return getOffers();
     case "booking_policies":
@@ -346,11 +402,115 @@ async function getBusinessInfo(rawArgs: unknown) {
   }
 }
 
+// ---------- TOOL 3: check_refund_eligibility ----------
+//
+// The rule belongs to cancelBooking() in hotel/booking.service.ts and is not
+// exported, so it is mirrored here:
+//   refundable when  (checkInDate - time of cancelling) >= free window hours
+// tests/ai.tools.test.ts runs the real cancelBooking() next to this tool and fails
+// if the two ever disagree.
+//
+// Bookings store checkInDate as midnight UTC, which is 5:30 am in India. The hours
+// are counted to that moment, not to the 2 pm check-in time.
+const STAY_DATE_START = "5:30 am India time";
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** Same order as the booking service: admin setting, then env, then 24. */
+async function getFreeWindowHours(): Promise<number> {
+  const candidates = [
+    await getStoredSettingValue("booking", "cancellationFreeWindowHours"),
+    process.env.CANCELLATION_FREE_WINDOW_HOURS,
+  ];
+  const configured = candidates.find(
+    (value) => value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value))
+  );
+  return Math.max(0, configured === undefined ? 24 : Number(configured));
+}
+
+const realDate = z.string().refine((value) => {
+  const date = new Date(value);
+  return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}, "Must be a real calendar date in YYYY-MM-DD format.");
+
+const refundArgsSchema = z
+  .object({
+    checkIn: realDate,
+    cancelDate: realDate.optional(),
+    cancelTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be a 24-hour time such as 10:00.")
+      .optional(),
+  })
+  .refine((args) => !args.cancelTime || args.cancelDate, {
+    message: "Ask the customer which date they would cancel on.",
+    path: ["cancelDate"],
+  });
+
+const formatIST = (date: Date) =>
+  `${date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })} (India time)`;
+
+async function checkRefundEligibility(rawArgs: unknown) {
+  const { checkIn, cancelDate, cancelTime } = refundArgsSchema.parse(rawArgs);
+  const freeWindowHours = await getFreeWindowHours();
+
+  const checkInDate = new Date(checkIn); // midnight UTC, as bookings store it
+  const cutoff = new Date(checkInDate.getTime() - freeWindowHours * HOUR_MS);
+
+  // A date without a time could mean any moment of that day in India.
+  let earliest = new Date();
+  let latest = earliest;
+  if (cancelDate) {
+    earliest = new Date(`${cancelDate}T${cancelTime ?? "00:00"}:00+05:30`);
+    latest = cancelTime ? earliest : new Date(earliest.getTime() + DAY_MS - 1);
+  }
+
+  const cutoffText = formatIST(cutoff);
+  let status: "eligible" | "not_eligible" | "depends_on_time" | "cannot_cancel_online";
+  let answer: string;
+
+  if (earliest >= checkInDate) {
+    status = "cannot_cancel_online";
+    answer =
+      "Online cancellation is closed once the check-in date has begun, so there is no online refund. The customer should contact the team.";
+  } else if (latest <= cutoff) {
+    status = "eligible";
+    answer = `Cancelling then is before the cutoff, so the advance paid is refundable. The cutoff is ${cutoffText}.`;
+  } else if (earliest > cutoff) {
+    status = "not_eligible";
+    answer = `No refund: the cutoff is ${cutoffText}, and cancelling then is after it.`;
+  } else {
+    status = "depends_on_time";
+    answer = `On that day it depends on the time: refundable up to ${cutoffText}, not refundable after that.`;
+  }
+
+  return {
+    status,
+    refundEligible: status === "depends_on_time" ? null : status === "eligible",
+    checkInDate: checkIn,
+    cancellingAt: cancelDate ? (cancelTime ? formatIST(earliest) : `${cancelDate}, any time`) : formatIST(earliest),
+    refundCutoff: { indiaTime: cutoffText, iso: cutoff.toISOString() },
+    answer,
+    rule: `The advance is refunded only if the booking is cancelled at least ${freeWindowHours} hours before ${STAY_DATE_START} on the check-in date. The hours are not counted from the hotel's check-in time.`,
+    note: "This decision is final: give it with the cutoff date and time, and do not recalculate or soften it, even if the customer disagrees. It applies to online hotel bookings with a paid advance. This tool has not looked up any booking.",
+  };
+}
+
 // ---------- EXECUTION ----------
 // The only functions the AI can reach. Any other name is refused.
 const toolHandlers = new Map<string, (args: unknown) => Promise<unknown>>([
   ["check_room_availability", checkRoomAvailability],
   ["get_business_info", getBusinessInfo],
+  ["check_refund_eligibility", checkRefundEligibility],
 ]);
 
 /**

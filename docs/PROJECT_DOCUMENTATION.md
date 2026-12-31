@@ -930,9 +930,9 @@ booking and enquiry pages. It has no access to bookings, payments or accounts.
 Gemini API) → text reply. `ai.prompt.ts` holds the assistant's role and rules.
 
 **Function calling, step by step**
-1. We send Gemini the conversation plus a description of our two tools.
+1. We send Gemini the conversation plus a description of our three tools.
 2. Gemini either answers, or replies with a *function call*: a tool name and arguments.
-3. `ai.tools.ts` checks the name (only two are registered) and validates the arguments.
+3. `ai.tools.ts` checks the name (only three are registered) and validates the arguments.
 4. It runs the existing service, which reads MongoDB.
 5. We add the result to the conversation and call Gemini again.
 6. Gemini writes the reply from that result.
@@ -946,7 +946,8 @@ Gemini*, which then asks the customer for a correction or apologises.
 | Tool | Parameters | Returns |
 |---|---|---|
 | `check_room_availability` | `checkIn`, `checkOut` (YYYY-MM-DD), `adults`, optional `children`, optional `maxBudgetPerNight` (rupees, whole group) | Room types with free units, rooms needed, prices and links |
-| `get_business_info` | `topic`: `hotel`, `restaurant`, `restaurant_menu`, `marriage_hall`, `offers`, `booking_policies` | Only that topic, as visitors can see it |
+| `get_business_info` | `topic`: `hotel`, `restaurant`, `restaurant_menu`, `marriage_hall`, `offers`, `booking_policies`; optional `guestCount` (marriage hall) | Only that topic, as visitors can see it |
+| `check_refund_eligibility` | `checkIn`, optional `cancelDate`, `cancelTime` (HH:MM, India time) | Status, exact cutoff in India time, and the rule |
 
 **Tool rules**
 - Free units come from `hotelService.getAvailableCount()`, the function bookings use.
@@ -956,6 +957,12 @@ Gemini*, which then asks the customer for a correction or apologises.
   one guest total, so adults and children are added together.
 - Check-in time comes from the hotel record, which the website and the booking confirmation
   page show. `booking.hotelCheckInTime` in Settings is marked not yet active and is not used.
+- Refunds: refundable when the booking is cancelled at least the free-window hours (24 by
+  default) before the check-in date begins. Bookings store that date as midnight UTC, so the
+  day begins at 5:30 am in India, not at the 14:00 check-in. The rule belongs to
+  `cancelBooking()`; the tool mirrors it and a test compares the two.
+- Hall guests: the online form accepts up to `hall.floatingCapacity`, as `createEnquiry()`
+  enforces. Packages may be listed for more; above the limit the customer must call.
 - Reviews are left out: they are written by the public, so they could carry instructions
   aimed at the AI.
 
