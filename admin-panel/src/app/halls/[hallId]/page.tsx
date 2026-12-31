@@ -31,15 +31,18 @@ import StatCard from "@/components/ui/StatCard";
 import ImageUploader from "@/components/ui/ImageUploader";
 import { TextArea, TextInput } from "@/components/ui/Field";
 import { CardSkeleton, ErrorState } from "@/components/ui/States";
+import WarningNote from "@/components/ui/WarningNote";
 import { useToast } from "@/components/ui/Toast";
 import GalleryManager, { GalleryItem } from "@/components/content/GalleryManager";
 import OffersManager, { OfferItem } from "@/components/content/OffersManager";
 import FaqManager, { FaqItem } from "@/components/content/FaqManager";
 import ReviewsManager, { ReviewItem } from "@/components/content/ReviewsManager";
 import PackagesPanel, { HallPackage } from "@/components/hall/PackagesPanel";
+import SpacesPanel, { HallSpace, spaceCapacityIssue } from "@/components/hall/SpacesPanel";
 import ShowcasePanel, { ShowcaseEntry } from "@/components/hall/ShowcasePanel";
 import CalendarPanel from "@/components/hall/CalendarPanel";
 import { adminApi, formatApiError, publicGet, uploadHallImage } from "@/lib/api";
+import { clearable } from "@/lib/clearable";
 import { useBusiness } from "@/lib/businessContext";
 import { useSummary } from "@/lib/summary";
 import { PUBLIC_SITE_URL } from "@/lib/siteUrl";
@@ -65,7 +68,7 @@ interface HallData {
   description: string;
   seatedCapacity: number;
   floatingCapacity: number;
-  spaces: { label: string; seated: number; floating: number; description?: string }[];
+  spaces: HallSpace[];
   eventTypes: string[];
   features: { name: string; icon?: string }[];
   parkingCapacity?: number;
@@ -132,12 +135,14 @@ export default function ManageHallPage() {
   const searchParams = useSearchParams();
   const hallId = params.hallId as string;
 
-  const { toastSuccess } = useToast();
+  const { toastSuccess, toastError } = useToast();
   const { reload: reloadBusinesses } = useBusiness();
   const { hallEnquiries } = useSummary();
 
   const [data, setData] = useState<HallAggregate | null>(null);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  /** Inactive ones included; the public aggregate in `data` has only active packages. */
+  const [packages, setPackages] = useState<HallPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -168,9 +173,10 @@ export default function ManageHallPage() {
       return;
     }
 
-    const [detailsRes, reviewsRes] = await Promise.all([
+    const [detailsRes, reviewsRes, packagesRes] = await Promise.all([
       publicGet<HallAggregate>(`/halls/${found.slug}`),
       adminApi.get<ReviewItem[]>(`/admin/halls/${hallId}/reviews`),
+      adminApi.get<HallPackage[]>(`/admin/halls/${hallId}/packages`),
     ]);
 
     if (detailsRes.success && detailsRes.data) setData(detailsRes.data);
@@ -178,8 +184,15 @@ export default function ManageHallPage() {
 
     if (reviewsRes.success) setReviews(reviewsRes.data || []);
 
+    if (packagesRes.success) setPackages(packagesRes.data || []);
+    else {
+      // Still show the active packages rather than an empty table.
+      setPackages(detailsRes.data?.packages || []);
+      toastError(`Inactive packages could not be loaded. ${formatApiError(packagesRes)}`);
+    }
+
     setLoading(false);
-  }, [hallId]);
+  }, [hallId, toastError]);
 
   useEffect(() => {
     void loadAll();
@@ -254,27 +267,28 @@ export default function ManageHallPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (!hall) return;
     setFormError(null);
     setSaving(true);
 
     const res = await adminApi.put(`/admin/halls/${hallId}`, {
       name: form.name,
-      tagline: form.tagline || undefined,
+      tagline: clearable(form.tagline, hall.tagline),
       description: form.description,
       address: form.address,
       contactPhone: form.contactPhone,
       contactEmail: form.contactEmail,
-      whatsappNumber: form.whatsappNumber || undefined,
+      whatsappNumber: clearable(form.whatsappNumber, hall.whatsappNumber),
       seatedCapacity: Number(form.seatedCapacity),
       floatingCapacity: Number(form.floatingCapacity),
-      parkingCapacity: form.parkingCapacity ? Number(form.parkingCapacity) : undefined,
-      guestRooms: form.guestRooms ? Number(form.guestRooms) : undefined,
+      parkingCapacity: clearable(form.parkingCapacity, hall.parkingCapacity, Number),
+      guestRooms: clearable(form.guestRooms, hall.guestRooms, Number),
       eventTypes: toList(form.eventTypes),
       features: toList(form.features).map((name) => ({ name })),
       heroImages,
       minimumNoticeDays: form.minimumNoticeDays ? Number(form.minimumNoticeDays) : undefined,
-      metaTitle: form.metaTitle || undefined,
-      metaDescription: form.metaDescription || undefined,
+      metaTitle: clearable(form.metaTitle, hall.metaTitle),
+      metaDescription: clearable(form.metaDescription, hall.metaDescription),
     });
     setSaving(false);
 
@@ -288,6 +302,21 @@ export default function ManageHallPage() {
     void loadAll();
     reloadBusinesses();
   }
+
+  // Cautions under the capacity fields. They never block saving.
+  const newFloating = Number(form.floatingCapacity) || 0;
+  const enquiryLimitChanged =
+    editOpen &&
+    hall !== null &&
+    form.floatingCapacity !== "" &&
+    newFloating !== hall.floatingCapacity;
+  const oversizedSpaces = (hall?.spaces ?? []).flatMap((space) => {
+    const issue = spaceCapacityIssue(space, {
+      seated: Number(form.seatedCapacity) || 0,
+      floating: newFloating,
+    });
+    return issue ? [{ label: space.label, issue }] : [];
+  });
 
   // ---- render -------------------------------------------------------------
   if (loading && !data) {
@@ -452,6 +481,8 @@ export default function ManageHallPage() {
                 label="Capacity"
                 value={`${hall.seatedCapacity.toLocaleString("en-IN")} seated · ${hall.floatingCapacity.toLocaleString("en-IN")} floating`}
               />
+              <DetailRow label="Parking" value={hall.parkingCapacity?.toLocaleString("en-IN") ?? "Not set"} />
+              <DetailRow label="Guest rooms" value={hall.guestRooms?.toLocaleString("en-IN") ?? "Not set"} />
               <DetailRow
                 label="Event types"
                 value={(hall.eventTypes || []).join(", ") || "Not set"}
@@ -465,37 +496,12 @@ export default function ManageHallPage() {
           </div>
 
           <div className="space-y-4">
-            <div className="card">
-              <div className="card-header">
-                <h2 className="card-title">Spaces</h2>
-              </div>
-              <div className="card-body">
-                {hall.spaces.length === 0 ? (
-                  <p className="text-base text-ink-500">
-                    No individual spaces recorded. The public page falls back to the venue-wide
-                    capacity.
-                  </p>
-                ) : (
-                  <ul className="space-y-3">
-                    {hall.spaces.map((space) => (
-                      <li key={space.label} className="rounded-lg border border-line p-3.5">
-                        <p className="text-base font-medium text-ink-800">{space.label}</p>
-                        <p className="mt-0.5 text-sm text-ink-500">
-                          {space.seated} seated · {space.floating} floating
-                        </p>
-                        {space.description && (
-                          <p className="mt-1.5 text-sm text-ink-600">{space.description}</p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-3 text-xs text-ink-500">
-                  Spaces are edited through the API today; the venue form above covers everything
-                  else.
-                </p>
-              </div>
-            </div>
+            <SpacesPanel
+              hallId={hallId}
+              spaces={hall.spaces}
+              venue={{ seated: hall.seatedCapacity, floating: hall.floatingCapacity }}
+              onChanged={loadAll}
+            />
 
             <div className="card">
               <div className="card-header">
@@ -521,7 +527,7 @@ export default function ManageHallPage() {
       {activeTab === "packages" && (
         <PackagesPanel
           hallId={hallId}
-          packages={data?.packages ?? []}
+          packages={packages}
           loading={loading}
           onChanged={loadAll}
         />
@@ -698,7 +704,7 @@ export default function ManageHallPage() {
               required
               value={form.floatingCapacity}
               onChange={(e) => setForm({ ...form, floatingCapacity: e.target.value })}
-              hint="Enquiry cap"
+              hint="Also the online enquiry limit"
             />
             <TextInput
               label="Parking"
@@ -714,8 +720,27 @@ export default function ManageHallPage() {
               min={0}
               value={form.guestRooms}
               onChange={(e) => setForm({ ...form, guestRooms: e.target.value })}
+              hint="Blank if not confirmed"
             />
           </div>
+
+          {(enquiryLimitChanged || oversizedSpaces.length > 0) && (
+            <WarningNote>
+              {enquiryLimitChanged && (
+                <p>
+                  This also changes the online enquiry limit: the website will accept enquiries for up
+                  to <strong>{newFloating.toLocaleString("en-IN")}</strong> guests instead of{" "}
+                  <strong>{hall.floatingCapacity.toLocaleString("en-IN")}</strong>. Package guest
+                  numbers do not change.
+                </p>
+              )}
+              {oversizedSpaces.map(({ label, issue }) => (
+                <p key={label}>
+                  {label} would hold more than the whole venue: {issue}.
+                </p>
+              ))}
+            </WarningNote>
+          )}
 
           <TextInput
             label="Event types"

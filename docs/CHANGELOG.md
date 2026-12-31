@@ -4,6 +4,30 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 e] — Admin-managed business information, stage 2: Marriage Hall forms
+
+### Added (`admin-panel/` only)
+- **Spaces editor** on the venue overview: add, edit and remove spaces. A space larger
+  than the whole venue shows a warning but can be saved.
+- **Enquiry limit warning** in the venue form when the floating capacity changes, since
+  the online enquiry form uses the same number.
+- **Packages:** a status column, inactive packages in the list, an Active switch in the
+  edit form, and Deactivate / Reactivate in the row menu.
+
+### Changed
+- "Remove" on a package is now "Deactivate". It always only switched the package off.
+- Parking and guest rooms are shown in the venue details.
+
+### Fixed
+- Emptying tagline, WhatsApp, parking, guest rooms, meta text, or a package's tagline or
+  guest limits now clears them. Fields left alone are never cleared.
+
+### Verification
+- `tsc --noEmit` and `next build` (23/23) pass. Checked in headless Chrome against the dev
+  database with temporary records, removed afterwards.
+
+---
+
 ## [2027-01-01 d] — Admin-managed business information, stage 1: backend
 
 ### Added
