@@ -30,7 +30,7 @@ Unified booking + management platform for Hotel, Marriage Hall, and Restaurant u
 | **Restaurant (backend: menu, dining areas, table availability, instant reservations)** | ✅ Backend complete — public frontend complete |
 | Booking Engine (shared conflict/locking hardening) | ⬜ Not started — see Known Limitations below |
 | Payments | 🟡 Partial — Hotel advance payment (Razorpay order → signature verification) and refunds on cancellation are live in `utils/razorpay.util.ts` + `hotel/booking.service.ts`. Marriage Hall post-approval payment and a standalone Payments module are not built |
-| **AI Concierge (customer chatbot)** | 🟡 In progress — backend chat endpoint and live-data tools done; chat widget pending. See §13 |
+| **AI Concierge (customer chatbot)** | ✅ Built — chat endpoint, live-data tools and chat widget. See §13 |
 | **Admin Console UI (Hotel + Restaurant + Marriage Hall, shared Admin Design System)** | ✅ Built — see §7. Awaiting a manual click-through of the write paths |
 
 ---
@@ -990,4 +990,10 @@ not be asked for personal details. Move to the paid tier before real customer us
 - One message can use up to 4 Gemini requests, which counts towards the free quota.
 - Answers are only as right as the data in the admin panel, and wording can vary between runs.
 
-**Pending:** Module 3 chat widget.
+**Chat widget (`frontend/src/components/chat/`)**
+- Mounted once in the root layout, so the conversation survives page changes. It is also
+  kept in `sessionStorage`, so it survives a reload and is gone when the tab closes.
+- Sends the last 10 messages as `history`. Questions that failed are left out and offer a retry.
+- Replies are shown as text, never HTML. Only known site pages become links.
+- Hidden on `/hotel/booking`, so nothing covers the payment form. On Marriage Hall pages the
+  button sits higher, above the "Check your date" bar.

@@ -5,6 +5,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import { getSettings, str, flag } from "@/lib/settings";
 import Footer from "@/components/Footer";
+import AiConcierge from "@/components/chat/AiConcierge";
 import ScrollProgress from "@/components/motion/ScrollProgress";
 import PageTransition from "@/components/motion/PageTransition";
 import { siteUrl, DEFAULT_TITLE, DEFAULT_TITLE_TEMPLATE, DEFAULT_DESCRIPTION } from "@/lib/seo";
@@ -157,6 +158,7 @@ export default function RootLayout({
             stay visually anchored while the page content transitions. */}
         <PageTransition>{children}</PageTransition>
         <Footer />
+        <AiConcierge />
         <Analytics />
       </body>
     </html>

@@ -768,6 +768,10 @@ opt-in) · `Skeleton` / `SkeletonText` / `SkeletonRoomCard` / `SkeletonGrid` /
 ### Shared auth — `components/auth/`
 `AuthShell` · `AuthBackdrop` · `AuthField` · `SocialPlaceholders`
 
+### AI concierge — `components/chat/`
+`AiConcierge` · `ChatText`. Layers: button `z-40`, window `z-[65]` (above the header,
+below the menu drawer and lightboxes). Full screen below `sm`, floating card from `sm` up.
+
 ### Shared libraries — `lib/`
 `theme.ts` (tokens) · `format.ts` (money/date/nights) · `imageUrl.ts` (Cloudinary)
 · `amenityIcons.tsx` · `api.ts` · `userAuth.ts`

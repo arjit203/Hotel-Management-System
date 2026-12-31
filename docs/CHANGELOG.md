@@ -4,6 +4,26 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 b] — AI Concierge, Module 3: chat widget on the public site
+
+### Added
+- `frontend/src/components/chat/AiConcierge.tsx` (floating button and chat window),
+  `ChatText.tsx` (turns known page paths in a reply into links) and
+  `frontend/src/lib/chat.ts` (client for `POST /ai/chat`).
+
+### Changed
+- `frontend/src/app/layout.tsx`: mounts the widget once, after the footer.
+
+No page, backend code, package or env var changed.
+
+### Verification
+- `tsc --noEmit` and `next build` (40/40 pages) pass. Headless Chrome: open/close,
+  suggestions, multi-turn with real Gemini, network failure, 429, 503, invalid
+  responses, retry, reload, keyboard; layout at 320, 375, 768, 1366 and 1920 px;
+  15 existing pages load without errors.
+
+---
+
 ## [2027-01-01] — AI Concierge, Module 2: function calling with live data
 
 ### Added
