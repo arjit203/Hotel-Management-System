@@ -190,10 +190,12 @@ Scales with viewport, so headings need no per-breakpoint overrides.
 > labels. Metadata that isn't a category (guest counts, "From", "/ night") is
 > sentence case at 14–15px, not an uppercase label.
 
-> **Sizing rules (2026-09-25 g) — replaces the 2026-09-25 b root zoom.**
-> - **The root stays at 16px** (`html { font-size: 100% }`). Raising it zoomed the
->   whole UI — spacing, header, buttons, cards and container all follow the root —
->   which is what made the site look magnified. Don't raise it again.
+> **Sizing rules (2026-09-25 g, root updated 2026-09-29).**
+> - **The root is 90% / 14.4px** (`html { font-size: 90% }`), so 100% browser zoom
+>   looks like the old 90% zoom — the preferred fit. Spacing, header, buttons, cards
+>   and container all follow the root, so it scales the whole UI together. Keep
+>   layout sizes in rem, never px, or they won't follow it. The px values below
+>   are nominal (at a 16px root); rendered size is 0.9× that.
 > - **Readability comes from the text scale only** (`tailwind.config.js`
 >   `fontSize`): `text-xs` 13px, `text-sm` 15px, `text-base` 17px, `text-lg`
 >   19px, body 17px. Font size and line height change; spacing does not.

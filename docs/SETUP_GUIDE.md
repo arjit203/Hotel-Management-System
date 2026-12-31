@@ -106,7 +106,7 @@ There is **no `backend/.env.example`** — create `backend/.env` by hand. At min
 `MONGODB_URI`, `PORT=5100` (the code falls back to 5000 if unset, but both frontends expect 5100),
 `JWT_SECRET`, `ADMIN_JWT_SECRET`, `FRONTEND_URL=http://localhost:3100`, `ADMIN_PANEL_URL=http://localhost:3101`.
 Optional (features degrade gracefully when blank): `SMTP_*` / `EMAIL_FROM`, `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`,
-`CLOUDINARY_*`, `SETTINGS_SECRET_KEY`. The full list with purposes is in `CLAUDE.md` → Environment and
+`CLOUDINARY_*`, `SETTINGS_SECRET_KEY`, `GEMINI_API_KEY` / `GEMINI_MODEL=gemini-3.5-flash-lite` (AI chat). The full list with purposes is in `CLAUDE.md` → Environment and
 `docs/PROJECT_DOCUMENTATION.md`. Never commit these files.
 
 ---

@@ -311,7 +311,8 @@ ADMIN_PANEL_URL=http://localhost:3101
 ```
 Optional: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `CLOUDINARY_CLOUD_NAME`,
 `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SMTP_*`, `EMAIL_FROM`,
-`HOTEL_ADVANCE_PAYMENT_PERCENT` (default 20), `CANCELLATION_FREE_WINDOW_HOURS` (default 24).
+`HOTEL_ADVANCE_PAYMENT_PERCENT` (default 20), `CANCELLATION_FREE_WINDOW_HOURS` (default 24),
+`GEMINI_API_KEY` (AI chat), `GEMINI_MODEL` (default `gemini-3.5-flash-lite`).
 See [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md) for the full list.
 
 > Never commit `.env` files. They are already in `.gitignore`.

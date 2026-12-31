@@ -4,6 +4,63 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01] — AI Concierge, Module 2: function calling with live data
+
+### Added
+- `backend/src/modules/ai/ai.tools.ts`: two read-only tools Gemini can ask for,
+  `check_room_availability` and `get_business_info`. Both reuse the existing hotel,
+  restaurant, hall, content and settings services.
+
+### Changed
+- `ai.service.ts`: runs the function calling loop (at most 3 tool rounds per message).
+- `ai.prompt.ts`: facts must come from tools; today's date (IST) is added per request.
+- `ai.validation.ts`: checks the arguments Gemini sends.
+
+The endpoint, its response shape, every other module and the database are unchanged.
+No package or env var added.
+
+### Verification
+- `tsc --noEmit` and the backend build pass. Tools compared with the hotel service on
+  the dev database (same counts and prices; document counts unchanged after the run).
+  Loop tested with a mock Gemini, and the main scenarios with real Gemini. Existing
+  public, booking, reservation and enquiry endpoints respond as before.
+
+---
+
+## [2026-12-31] — AI Concierge, Module 1: backend chat endpoint
+
+### Added
+- `POST /api/v1/ai/chat` (public): sends a customer message plus recent history to
+  Google Gemini and returns a text reply. New module `backend/src/modules/ai/`.
+- `aiChatLimiter` (20 / 15 min per IP) in `rateLimit.middleware.ts`.
+- Dependency `@google/genai` (backend only). The module was first drafted on the
+  Anthropic SDK; that was replaced before release, to use Gemini's free tier.
+- Env vars `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`),
+  `AI_CHAT_ENABLED`.
+
+No live data yet: the assistant is told not to quote prices or availability until
+the lookup tools arrive in Module 2. No existing route, model or data changed.
+
+### Verification
+- `tsc --noEmit` passes. Endpoint run against a mock AI provider: success, invalid
+  input (400), rate limit (429), provider errors, missing key and disabled (503).
+  Existing public GET routes still return 200. Real Gemini replies checked
+  (Hinglish, English, multi-turn, off-topic request), plus the invalid-key path.
+
+---
+
+## [2026-09-29] — Public site scaled to the 90%-zoom look
+
+### Changed
+- **Root font size 100% → 90%** (`frontend/src/app/globals.css`). At 100% browser
+  zoom the site now matches how it looked at 90% zoom: every rem-based size (type,
+  spacing, buttons, header, cards, container) is 0.9×.
+- Fixed-px layout sizes moved to rem so they scale with the root: header heights
+  (`72px/88px` → `4.5rem/5.5rem`, plus the non-home spacer) and the booking /
+  reservation step-rail line (`top-[15px]` → `top-[0.9375rem]`).
+
+---
+
 ## [2026-09-25 i] — Browser tab icons for the public site and admin panel
 
 ### Added

@@ -12,6 +12,7 @@
 | `authLimiter` (`auth.routes.ts`) | 20 / 15 min | Signup, login, forgot/reset password (user and admin) |
 | `publicFormLimiter` (`middlewares/rateLimit.middleware.ts`) | 30 / 15 min | `POST /hotel-bookings`, `POST /hotel-bookings/verify-payment`, `POST /table-reservations`, `POST /hall-enquiries`, the three `PUT …/reference/:reference/cancel`, and `POST /{hotels/:hotelId,restaurants/:restaurantId,halls/:hallId}/reviews` |
 | `publicUploadLimiter` (same file) | 20 / 15 min | `POST /{hotels,restaurants,halls}/reviews/upload-image` |
+| `aiChatLimiter` (same file) | 20 / 15 min | `POST /ai/chat` |
 
 GET reference lookups (`…/reference/:reference`) are **not** limited: the
 confirmation pages call them server-side from Next.js, so every visitor shares
@@ -824,6 +825,34 @@ Notes that matter when reading the numbers:
 | PUT | `/admin/halls/:hallId/availability/range` | `{ from, to, status, reason? }` — applies one status across an inclusive date range. Capped at 366 days. `available` deletes the overrides rather than storing markers, matching the single-date route. |
 
 Written as one `bulkWrite`, so a 90-day block is a single round-trip rather than ninety.
+
+---
+
+## AI Concierge (Public)
+
+### `POST /api/v1/ai/chat`
+No auth. Nothing is stored: the browser keeps the conversation and sends the
+recent part back with each message.
+
+**Body:**
+```json
+{
+  "message": "Do you have a restaurant?",
+  "history": [
+    { "role": "user", "content": "Hi" },
+    { "role": "assistant", "content": "Welcome to 7 Vachan!" }
+  ]
+}
+```
+- `message`: required, 1–500 characters.
+- `history`: optional, at most 10 items, `role` is `user` or `assistant`, each up to 4000 characters.
+
+Replies about rooms, prices, menus, packages, FAQs, offers and policies use live data
+through two internal read-only tools (`PROJECT_DOCUMENTATION.md` §13). The tools are not
+endpoints. The assistant cannot book, cancel or take payment.
+
+**Response 200:** `{ "success": true, "data": { "reply": "..." } }`
+**Errors:** 400 validation · 429 rate limit · 503 AI disabled, not configured or provider unavailable.
 
 ---
 

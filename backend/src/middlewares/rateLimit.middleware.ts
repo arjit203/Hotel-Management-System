@@ -59,3 +59,12 @@ export const publicLookupLimiter = rateLimit({
   legacyHeaders: false,
   message,
 });
+
+/** AI concierge messages — each one is a paid call to the AI provider. */
+export const aiChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message,
+});

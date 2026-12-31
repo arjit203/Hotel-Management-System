@@ -30,6 +30,7 @@ Unified booking + management platform for Hotel, Marriage Hall, and Restaurant u
 | **Restaurant (backend: menu, dining areas, table availability, instant reservations)** | ✅ Backend complete — public frontend complete |
 | Booking Engine (shared conflict/locking hardening) | ⬜ Not started — see Known Limitations below |
 | Payments | 🟡 Partial — Hotel advance payment (Razorpay order → signature verification) and refunds on cancellation are live in `utils/razorpay.util.ts` + `hotel/booking.service.ts`. Marriage Hall post-approval payment and a standalone Payments module are not built |
+| **AI Concierge (customer chatbot)** | 🟡 In progress — backend chat endpoint and live-data tools done; chat widget pending. See §13 |
 | **Admin Console UI (Hotel + Restaurant + Marriage Hall, shared Admin Design System)** | ✅ Built — see §7. Awaiting a manual click-through of the write paths |
 
 ---
@@ -917,3 +918,76 @@ keys), not a code read. Method and what it proved, so the next QA run can repeat
 - **Render Free sleeps after 15 min idle** (first request ~30–60 s). Keep it awake
   with an uptime monitor on `/api/v1/health` every ~10 min. Wake it before a Vercel
   build, because the legal pages are generated at build time.
+
+---
+
+## 13. Module: AI Concierge (`backend/src/modules/ai`)
+
+A customer chatbot that answers in natural language and points to the existing
+booking and enquiry pages. It has no access to bookings, payments or accounts.
+
+**Flow:** `ai.routes` (rate limit) → `ai.controller` (Zod) → `ai.service` (Google
+Gemini API) → text reply. `ai.prompt.ts` holds the assistant's role and rules.
+
+**Function calling, step by step**
+1. We send Gemini the conversation plus a description of our two tools.
+2. Gemini either answers, or replies with a *function call*: a tool name and arguments.
+3. `ai.tools.ts` checks the name (only two are registered) and validates the arguments.
+4. It runs the existing service, which reads MongoDB.
+5. We add the result to the conversation and call Gemini again.
+6. Gemini writes the reply from that result.
+
+Gemini never runs code or touches the database. It only asks. After 3 tool rounds
+tools are switched off, so it has to answer. A failed tool returns an error *to
+Gemini*, which then asks the customer for a correction or apologises.
+
+**Tools**
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `check_room_availability` | `checkIn`, `checkOut` (YYYY-MM-DD), `adults`, optional `children`, optional `maxBudgetPerNight` (rupees, whole group) | Room types with free units, rooms needed, prices and links |
+| `get_business_info` | `topic`: `hotel`, `restaurant`, `restaurant_menu`, `marriage_hall`, `offers`, `booking_policies` | Only that topic, as visitors can see it |
+
+**Tool rules**
+- Free units come from `hotelService.getAvailableCount()`, the function bookings use.
+- Dates pass the hotel module's `availabilityQuerySchema` (no past dates, at most 60 nights).
+- Groups: rooms needed = guests ÷ room capacity, rounded up. This is the capacity rule
+  `createHotelBooking()` enforces, and one booking may hold several rooms. Bookings store
+  one guest total, so adults and children are added together.
+- Check-in time comes from the hotel record, which the website and the booking confirmation
+  page show. `booking.hotelCheckInTime` in Settings is marked not yet active and is not used.
+- Reviews are left out: they are written by the public, so they could carry instructions
+  aimed at the AI.
+
+**Decisions**
+- Provider is Gemini, chosen for its free tier. Default model
+  `gemini-3.5-flash-lite`:
+  free tier, with system instructions, multi-turn, structured output and function
+  calling. `gemini-helium` is the more capable free alternative.
+- Uses Google's Interactions API with `store: false`. No database model either:
+  the browser holds the history and sends it with each message.
+- Any AI failure becomes a 503 on this endpoint only; the rest of the API is
+  unaffected. Logs carry the HTTP status and error code, never the key.
+
+**Dependency:** `@google/genai` ^3.12.0, the official Google GenAI SDK.
+
+**Environment variables (backend only)**
+| Var | Purpose | Default / example |
+|---|---|---|
+| `GEMINI_API_KEY` | Google AI Studio key. Unset = chat returns 503 | `****` |
+| `GEMINI_MODEL` | Gemini model id; overrides the default | `gemini-3.5-flash-lite` |
+| `AI_CHAT_ENABLED` | `false` switches the chat off | on |
+
+**Free-tier limits:** quotas are per project (not per key) and shown in AI Studio;
+the daily quota resets at midnight Pacific. On the free tier Google may use the
+content to improve its products and human reviewers may read it, so customers must
+not be asked for personal details. Move to the paid tier before real customer use.
+
+**Limitations**
+- Restaurant tables and marriage hall dates are not checked; the assistant links to the pages.
+- For a group that needs different room types combined, it says so but does not work out the mix.
+- The booking page link carries the room, not the dates. The rooms page link carries the dates.
+- One message can use up to 4 Gemini requests, which counts towards the free quota.
+- Answers are only as right as the data in the admin panel, and wording can vary between runs.
+
+**Pending:** Module 3 chat widget.

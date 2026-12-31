@@ -10,12 +10,12 @@
 
 @layer base {
   html {
-    /* Root stays at the browser default (16px). It was raised to 17/18px on
-       2026-09-25 b to make text larger, but every rem-based size follows the root
-       (spacing, buttons, header, cards, container), so the whole UI zoomed.
-       Readability now comes from the text scale in tailwind.config.js instead,
-       which changes font sizes only. */
-    font-size: 100%;
+    /* Root is 90% (14.4px): at 100% browser zoom the site looks the way it
+       did at 90% zoom, which was the preferred fit (2026-09-29). Every
+       rem-based size follows the root — type, spacing, buttons, header,
+       cards and the container — so the whole UI scales down together. Keep
+       layout sizes in rem, not px, or they won't follow this. */
+    font-size: 90%;
     scroll-behavior: smooth;
     /* Header is sticky/overlaying — offset in-page anchor jumps so headings
        don't land underneath it. */
@@ -26,9 +26,8 @@
   body {
     color: #14120f;
     background: #faf7f2;
-    /* 16px / 1.7 base. Jost runs optically small, so 15px body copy reads as
-       ~14px — 16px is the floor for comfortable desktop reading. */
-    font-size: 1.0625rem; /* 17px — one step above the 16px default */
+    /* 1.0625rem / 1.7 base — 17px at a 16px root, ~15.3px at the 90% root. */
+    font-size: 1.0625rem;
     line-height: 1.7;
     font-feature-settings: "kern" 1, "liga" 1;
     text-rendering: optimizeLegibility;

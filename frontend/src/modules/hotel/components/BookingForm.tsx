@@ -314,9 +314,9 @@ export default function BookingForm({ hotelId, room, allRooms }: BookingFormProp
       <div className="mb-9">
         <div className="relative">
           {/* Rail */}
-          <div className="absolute left-0 right-0 top-[15px] h-px bg-ink/10" />
+          <div className="absolute left-0 right-0 top-[0.9375rem] h-px bg-ink/10" />
           <motion.div
-            className="absolute left-0 top-[15px] h-px bg-gold"
+            className="absolute left-0 top-[0.9375rem] h-px bg-gold"
             initial={false}
             animate={{ width: `${(currentStepIndex / (steps.length - 1)) * 100}%` }}
             transition={{ duration: 0.6, ease: EASE_LUXE }}

@@ -29,6 +29,7 @@ import {
 } from "./modules/settings/settings.routes";
 import auditRoutes from "./modules/audit/audit.routes";
 import consoleRoutes from "./modules/console/console.routes";
+import { publicAiRouter } from "./modules/ai/ai.routes";
 import { applyIntegrationEnv } from "./modules/settings/settings.service";
 
 dotenv.config();
@@ -139,6 +140,9 @@ app.use("/api/v1/admin/audit-logs", auditRoutes);
 // global search and exports. Scoped per role inside the services rather than
 // gated by requireRole — every role needs a dashboard, just a different one.
 app.use("/api/v1/admin/console", consoleRoutes);
+
+// AI Concierge — public chat. Read-only: it never touches bookings or payments.
+app.use("/api/v1/ai", publicAiRouter);
 
 // 404 handler                        // ← NEW
 app.use((req, res) => {                 // ← NEW
