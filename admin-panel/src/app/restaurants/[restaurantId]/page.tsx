@@ -30,11 +30,13 @@ import { CardSkeleton, ErrorState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import GalleryManager, { GalleryItem } from "@/components/content/GalleryManager";
 import OffersManager, { OfferItem } from "@/components/content/OffersManager";
+import FacilitiesPanel, { Facility } from "@/components/content/FacilitiesPanel";
 import FaqManager, { FaqItem } from "@/components/content/FaqManager";
 import ReviewsManager, { ReviewItem } from "@/components/content/ReviewsManager";
 import MenuCategoriesPanel, { MenuCategory } from "@/components/restaurant/MenuCategoriesPanel";
 import MenuItemsPanel, { MenuItem } from "@/components/restaurant/MenuItemsPanel";
 import DiningAreasPanel, { DiningArea } from "@/components/restaurant/DiningAreasPanel";
+import OpeningHoursPanel, { ServiceHours } from "@/components/restaurant/OpeningHoursPanel";
 import { adminApi, formatApiError, publicGet, uploadRestaurantImage } from "@/lib/api";
 import { useBusiness } from "@/lib/businessContext";
 import { currency, timeSlotLabel } from "@/lib/format";
@@ -52,6 +54,8 @@ interface RestaurantData {
   contactEmail: string;
   whatsappNumber?: string;
   cuisineTypes?: string[];
+  serviceHours?: ServiceHours[];
+  features?: Facility[];
   reservationSlots?: string[];
   reservationDurationMinutes?: number;
   maxPartySize?: number;
@@ -437,6 +441,19 @@ export default function ManageRestaurantPage() {
           </div>
 
           <div className="space-y-4">
+            <OpeningHoursPanel
+              restaurantId={restaurantId}
+              hours={restaurant.serviceHours ?? []}
+              slots={restaurant.reservationSlots ?? []}
+              onChanged={loadAll}
+            />
+            <FacilitiesPanel
+              endpoint={`/admin/restaurants/${restaurantId}`}
+              field="features"
+              items={restaurant.features ?? []}
+              onChanged={loadAll}
+            />
+
             <div className="card">
               <div className="card-header">
                 <h2 className="card-title">Reservation setup</h2>

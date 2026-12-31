@@ -32,11 +32,12 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import GalleryManager, { GalleryItem } from "@/components/content/GalleryManager";
 import OffersManager, { OfferItem } from "@/components/content/OffersManager";
+import FacilitiesPanel, { Facility } from "@/components/content/FacilitiesPanel";
 import FaqManager, { FaqItem } from "@/components/content/FaqManager";
 import ReviewsManager, { ReviewItem } from "@/components/content/ReviewsManager";
 import { adminApi, formatApiError, publicGet, uploadImage } from "@/lib/api";
 import { useBusiness } from "@/lib/businessContext";
-import { currency, slugify } from "@/lib/format";
+import { currency, slugify, timeSlotLabel } from "@/lib/format";
 import { PUBLIC_SITE_URL } from "@/lib/siteUrl";
 
 const ROOM_CATEGORIES = ["Deluxe", "Executive", "Luxury", "Suite"];
@@ -51,6 +52,9 @@ interface HotelData {
   contactPhone: string;
   contactEmail: string;
   starRating?: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  amenities?: Facility[];
   metaTitle?: string;
   metaDescription?: string;
   isActive?: boolean;
@@ -77,6 +81,9 @@ interface HotelAggregate {
 
 const TAB_KEYS = ["overview", "rooms", "gallery", "offers", "faqs", "reviews"] as const;
 type TabKey = (typeof TAB_KEYS)[number];
+
+/** The format a time input reads and writes. */
+const isClockTime = (value?: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value ?? "");
 
 const EMPTY_ROOM_FORM = {
   categoryName: "Deluxe",
@@ -169,6 +176,8 @@ export default function ManageHotelPage() {
     contactPhone: "",
     contactEmail: "",
     starRating: "",
+    checkInTime: "",
+    checkOutTime: "",
     metaTitle: "",
     metaDescription: "",
   });
@@ -184,6 +193,8 @@ export default function ManageHotelPage() {
       contactPhone: hotel.contactPhone,
       contactEmail: hotel.contactEmail,
       starRating: hotel.starRating ? String(hotel.starRating) : "",
+      checkInTime: hotel.checkInTime ?? "",
+      checkOutTime: hotel.checkOutTime ?? "",
       // The public aggregate does not return SEO fields, so these start blank
       // and are only sent when filled — same as the original form.
       metaTitle: hotel.metaTitle || "",
@@ -205,6 +216,8 @@ export default function ManageHotelPage() {
       contactPhone: hotelForm.contactPhone,
       contactEmail: hotelForm.contactEmail,
       starRating: hotelForm.starRating ? Number(hotelForm.starRating) : undefined,
+      checkInTime: isClockTime(hotelForm.checkInTime) ? hotelForm.checkInTime : undefined,
+      checkOutTime: isClockTime(hotelForm.checkOutTime) ? hotelForm.checkOutTime : undefined,
       metaTitle: hotelForm.metaTitle || undefined,
       metaDescription: hotelForm.metaDescription || undefined,
     });
@@ -482,11 +495,26 @@ export default function ManageHotelPage() {
                 label="Star rating"
                 value={hotel.starRating ? `${hotel.starRating} star` : "Not set"}
               />
+              <DetailRow
+                label="Check-in"
+                value={isClockTime(hotel.checkInTime) ? timeSlotLabel(hotel.checkInTime!) : hotel.checkInTime || "Not set"}
+              />
+              <DetailRow
+                label="Check-out"
+                value={isClockTime(hotel.checkOutTime) ? timeSlotLabel(hotel.checkOutTime!) : hotel.checkOutTime || "Not set"}
+              />
               <DetailRow label="Description" value={hotel.description} wrap />
             </dl>
           </div>
 
           <div className="space-y-4">
+            <FacilitiesPanel
+              endpoint={`/admin/hotels/${hotelId}`}
+              field="amenities"
+              items={hotel.amenities ?? []}
+              onChanged={loadAll}
+            />
+
             <div className="card">
               <div className="card-header">
                 <h2 className="card-title">Quick actions</h2>
@@ -682,6 +710,28 @@ export default function ManageHotelPage() {
             hint="1–5. Leave blank if the property is unrated."
             wrapperClassName="sm:max-w-[12rem]"
           />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Required once set, so a blanked time can't look saved while the old one stays. */}
+            <TextInput
+              label="Check-in time"
+              type="time"
+              required={isClockTime(hotel?.checkInTime)}
+              value={hotelForm.checkInTime}
+              onChange={(e) => setHotelForm({ ...hotelForm, checkInTime: e.target.value })}
+            />
+            <TextInput
+              label="Check-out time"
+              type="time"
+              required={isClockTime(hotel?.checkOutTime)}
+              value={hotelForm.checkOutTime}
+              onChange={(e) => setHotelForm({ ...hotelForm, checkOutTime: e.target.value })}
+            />
+          </div>
+          <p className="field-hint">
+            These times do not move the refund cutoff. Free-cancellation hours are counted back from the
+            start of the check-in date (5:30 am India time), whatever the check-in time is.
+          </p>
 
           <Accordion
             title="Search engine metadata"

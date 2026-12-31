@@ -4,6 +4,28 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 f] — Admin-managed business information, stage 3: Restaurant and Hotel forms
+
+### Added (`admin-panel/` only)
+- **Restaurant opening hours** for all seven days: open with times, or closed. Warns that a
+  closed day refuses table bookings, and lists bookable slots that fall outside the hours.
+- **Facilities** editor for the restaurant and the hotel: add, rename, remove.
+- **Hotel check-in and check-out times** in the property form, with a note that they do not
+  move the refund cutoff.
+
+### Fixed
+- The knob of every admin on/off switch sat outside its track and covered the label's
+  first letter (`components/ui/Field.tsx`).
+
+### Verification
+- `tsc --noEmit`, `next build` (23/23) and the 51 backend tests pass. 40 checks in headless
+  Chrome on a slowed network, with temporary dev records that were removed afterwards.
+
+Opening and closing times are display only: the booking code checks closed days and the
+reservation slots, not the hours. No backend, schema or booking rule changed.
+
+---
+
 ## [2027-01-01 e] — Admin-managed business information, stage 2: Marriage Hall forms
 
 ### Added (`admin-panel/` only)
