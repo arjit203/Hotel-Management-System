@@ -147,6 +147,12 @@ adminHallRouter.put(
 );
 
 // -- Packages --
+// Includes inactive packages, which the public list leaves out.
+adminHallRouter.get(
+  "/:hallId/packages",
+  requireRole(...HALL_MANAGER_ROLES),
+  hallController.adminListPackages
+);
 adminHallRouter.post(
   "/:hallId/packages",
   requireRole(...HALL_MANAGER_ROLES),
@@ -251,6 +257,11 @@ adminHallRouter.post(
   "/:hallId/faqs",
   requireRole(...HALL_MANAGER_ROLES),
   hallController.adminCreateFaq
+);
+adminHallRouter.put(
+  "/faqs/:faqId",
+  requireRole(...HALL_MANAGER_ROLES),
+  hallController.adminUpdateFaq
 );
 adminHallRouter.delete(
   "/faqs/:faqId",

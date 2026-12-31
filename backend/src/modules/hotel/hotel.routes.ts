@@ -182,6 +182,11 @@ adminHotelRouter.post(
   requireRole(...HOTEL_MANAGER_ROLES),
   hotelController.adminCreateFaq
 );
+adminHotelRouter.put(
+  "/faqs/:faqId",
+  requireRole(...HOTEL_MANAGER_ROLES),
+  hotelController.adminUpdateFaq
+);
 adminHotelRouter.delete(
   "/faqs/:faqId",
   requireRole(...HOTEL_MANAGER_ROLES),

@@ -9,6 +9,7 @@ import {
   CreateHallInput,
   UpdateHallInput,
   CreateHallPackageInput,
+  UpdateHallPackageInput,
   CreateHallShowcaseInput,
   ShowcaseQueryInput,
 } from "./hall.validation";
@@ -63,13 +64,24 @@ export async function createHall(input: CreateHallInput) {
   return Hall.create(input);
 }
 
+/** `null` means "clear this field", so it is removed rather than stored as null. */
+function setAndClear(updates: Record<string, unknown>) {
+  const $set: Record<string, unknown> = {};
+  const $unset: Record<string, 1> = {};
+  for (const [key, value] of Object.entries(updates)) {
+    if (value === null) $unset[key] = 1;
+    else if (value !== undefined) $set[key] = value;
+  }
+  return { $set, ...(Object.keys($unset).length > 0 ? { $unset } : {}) };
+}
+
 export async function updateHall(id: string, updates: UpdateHallInput) {
   assertObjectId(id, "Marriage hall not found.");
   if (updates.slug) {
     const clash = await Hall.findOne({ slug: updates.slug, _id: { $ne: id } });
     if (clash) throw new ApiError(409, "Another marriage hall already uses that slug.");
   }
-  const hall = await Hall.findByIdAndUpdate(id, updates, { new: true });
+  const hall = await Hall.findByIdAndUpdate(id, setAndClear(updates), { new: true });
   if (!hall) throw new ApiError(404, "Marriage hall not found.");
   return hall;
 }
@@ -112,25 +124,62 @@ export async function getPackageById(id: string) {
   return pkg;
 }
 
-export async function createPackage(hallId: string, input: CreateHallPackageInput) {
+/** Every package of a hall, inactive ones included, active first. Admin only. */
+export async function listPackagesForAdmin(hallId: string) {
   await getHallById(hallId);
-  const clash = await HallPackage.findOne({ hallId, slug: input.slug });
-  if (clash) throw new ApiError(409, "A package with that slug already exists for this hall.");
+  return HallPackage.find({ hallId }).sort({ isActive: -1, displayOrder: 1, name: 1 });
+}
 
-  if (
-    input.suitableForMinGuests !== undefined &&
-    input.suitableForMaxGuests !== undefined &&
-    input.suitableForMinGuests > input.suitableForMaxGuests
-  ) {
+/**
+ * Slugs are unique per hall and a removed package keeps its own, so the message
+ * says when the slug belongs to one that can simply be switched back on.
+ */
+async function assertPackageSlugFree(hallId: string, slug: string, exceptId?: string) {
+  const clash = await HallPackage.findOne({
+    hallId,
+    slug,
+    ...(exceptId ? { _id: { $ne: exceptId } } : {}),
+  });
+  if (!clash) return;
+  throw new ApiError(
+    409,
+    clash.isActive
+      ? "A package with that slug already exists for this hall."
+      : `The inactive package "${clash.name}" already uses that slug. Reactivate it, or choose another slug.`
+  );
+}
+
+function assertGuestRange(min?: number | null, max?: number | null) {
+  if (min != null && max != null && min > max) {
     throw new ApiError(400, "Minimum guest count cannot exceed the maximum.");
   }
+}
+
+export async function createPackage(hallId: string, input: CreateHallPackageInput) {
+  await getHallById(hallId);
+  await assertPackageSlugFree(hallId, input.slug);
+  assertGuestRange(input.suitableForMinGuests, input.suitableForMaxGuests);
 
   return HallPackage.create({ ...input, hallId });
 }
 
-export async function updatePackage(id: string, updates: Partial<CreateHallPackageInput>) {
+export async function updatePackage(id: string, updates: UpdateHallPackageInput) {
   assertObjectId(id, "Package not found.");
-  const pkg = await HallPackage.findByIdAndUpdate(id, updates, { new: true });
+  const current = await HallPackage.findById(id);
+  if (!current) throw new ApiError(404, "Package not found.");
+
+  if (updates.slug && updates.slug !== current.slug) {
+    await assertPackageSlugFree(String(current.hallId), updates.slug, id);
+  }
+  // Only one end of the range may be in this update, so check it with the saved other end.
+  if (updates.suitableForMinGuests !== undefined || updates.suitableForMaxGuests !== undefined) {
+    assertGuestRange(
+      updates.suitableForMinGuests === undefined ? current.suitableForMinGuests : updates.suitableForMinGuests,
+      updates.suitableForMaxGuests === undefined ? current.suitableForMaxGuests : updates.suitableForMaxGuests
+    );
+  }
+
+  const pkg = await HallPackage.findByIdAndUpdate(id, setAndClear(updates), { new: true });
   if (!pkg) throw new ApiError(404, "Package not found.");
   return pkg;
 }

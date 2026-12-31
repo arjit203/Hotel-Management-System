@@ -208,6 +208,7 @@ There is no read-only tier any more — a hotel manager reads and writes everyth
 | `PUT /offers/:offerId` | hotel manager | Update offer |
 | `DELETE /offers/:offerId` | hotel manager | Delete offer |
 | `POST /:hotelId/faqs` | hotel manager | Create FAQ |
+| `PUT /faqs/:faqId` | hotel manager | Edit FAQ: `question`, `answer`, `displayOrder` (at least one) |
 | `DELETE /faqs/:faqId` | hotel manager | Delete FAQ |
 | `GET /bookings?hotelId=&status=` | hotel manager | List bookings (filterable) |
 | `PUT /bookings/:bookingId/status` | hotel manager | Update booking status (pending/confirmed/checked_in/checked_out/cancelled) |
@@ -376,6 +377,7 @@ Ownership must be proved — the reference alone is shareable. A guest supplies 
 | POST | `/:restaurantId/offers` | manager |
 | PUT, DELETE | `/offers/:offerId` | manager |
 | POST | `/:restaurantId/faqs` | manager |
+| PUT | `/faqs/:faqId` — `question`, `answer`, `displayOrder` (at least one) | manager |
 | DELETE | `/faqs/:faqId` | manager |
 | GET | `/:restaurantId/reviews` | manager |
 | PUT | `/reviews/:reviewId/approve` | manager |
@@ -463,7 +465,8 @@ Mounted at `/api/v1/admin/halls`. All routes require `authenticate("admin")`.
 | GET | `/admin/halls/enquiries/list` | manager — optional `?hallId=&status=&date=` |
 | PUT | `/admin/halls/enquiries/:enquiryId/status` | manager — body `{ status, adminNotes? }` |
 | POST | `/admin/halls/:hallId/packages` | manager |
-| GET/PUT/DELETE | `/admin/halls/packages/:packageId` | manager |
+| GET | `/admin/halls/:hallId/packages` — every package, inactive included | manager |
+| GET/PUT/DELETE | `/admin/halls/packages/:packageId` — PUT accepts `isActive`; `null` clears `tagline` or a guest limit | manager |
 | GET/POST | `/admin/halls/:hallId/showcase` | manager |
 | GET/PUT/DELETE | `/admin/halls/showcase/:showcaseId` | manager |
 | GET | `/admin/halls/:hallId/calendar` | manager — same query as the public route, but **includes** block reasons |
@@ -471,7 +474,7 @@ Mounted at `/api/v1/admin/halls`. All routes require `authenticate("admin")`.
 | GET | `/admin/halls/:hallId/availability` | manager — raw override rows |
 | POST | `/admin/halls/:hallId/gallery` · DELETE `/admin/halls/gallery/:itemId` | manager |
 | POST | `/admin/halls/:hallId/offers` · PUT/DELETE `/admin/halls/offers/:offerId` | manager |
-| POST | `/admin/halls/:hallId/faqs` · DELETE `/admin/halls/faqs/:faqId` | manager |
+| POST | `/admin/halls/:hallId/faqs` · PUT `/admin/halls/faqs/:faqId` · DELETE `/admin/halls/faqs/:faqId` | manager |
 | GET | `/admin/halls/:hallId/reviews` | manager |
 | PUT | `/admin/halls/reviews/:reviewId/approve` · `/reply` | manager |
 | DELETE | `/admin/halls/reviews/:reviewId` · `/reviews/:reviewId/images` | manager |

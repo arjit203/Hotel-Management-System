@@ -4,6 +4,27 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 d] — Admin-managed business information, stage 1: backend
+
+### Added
+- `PUT /admin/{hotels,restaurants,halls}/faqs/:faqId`: edit an FAQ. Each manager can
+  edit only their own business's FAQs.
+- `GET /admin/halls/:hallId/packages`: all packages, inactive ones included.
+- `isActive` on `PUT /admin/halls/packages/:packageId`, so a removed package can be
+  switched back on.
+- `backend/tests/admin-content.test.ts` (25 tests).
+
+### Fixed
+- Optional hall fields (parking, guest rooms, tagline, WhatsApp, meta text) and package
+  guest limits could never be cleared. Sending `null` on update now removes them.
+- Updating a package now checks minimum against maximum guests, as creating one did.
+- Reusing the slug of an inactive package now says to reactivate that package.
+
+No schema, dependency, response shape or booking rule changed. Admin screens follow in
+the next stages.
+
+---
+
 ## [2027-01-01 c] — AI Concierge, Module 4: accurate refund and enquiry answers
 
 ### Added

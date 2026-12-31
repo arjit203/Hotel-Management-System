@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import * as hallService from "./hall.service";
 import * as enquiryService from "./enquiry.service";
 import * as contentService from "../content/content.service";
+import { updateFaqSchema } from "../content/content.validation";
 import { User } from "../auth/models/user.model";
 import {
   uploadImageBuffer,
@@ -337,6 +338,15 @@ export async function adminGetHall(req: Request, res: Response, next: NextFuncti
 
 // ================== ADMIN: PACKAGES ==================
 
+export async function adminListPackages(req: Request, res: Response, next: NextFunction) {
+  try {
+    const packages = await hallService.listPackagesForAdmin(req.params.hallId);
+    res.status(200).json({ success: true, data: packages });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function adminCreatePackage(req: Request, res: Response, next: NextFunction) {
   try {
     const parsed = createHallPackageSchema.safeParse(req.body);
@@ -661,6 +671,18 @@ export async function adminCreateFaq(req: Request, res: Response, next: NextFunc
       displayOrder,
     });
     res.status(201).json({ success: true, message: "FAQ created.", data: faq });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminUpdateFaq(req: Request, res: Response, next: NextFunction) {
+  try {
+    const parsed = updateFaqSchema.safeParse(req.body);
+    if (!parsed.success) return handleZodError(res, parsed.error);
+    const faq = await contentService.updateFaq("hall", req.params.faqId, parsed.data);
+    if (!faq) throw new ApiError(404, "FAQ not found.");
+    res.status(200).json({ success: true, message: "FAQ updated.", data: faq });
   } catch (err) {
     next(err);
   }

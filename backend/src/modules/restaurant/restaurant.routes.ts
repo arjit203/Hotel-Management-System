@@ -253,6 +253,11 @@ adminRestaurantRouter.post(
   requireRole(...RESTAURANT_MANAGER_ROLES),
   restaurantController.adminCreateFaq
 );
+adminRestaurantRouter.put(
+  "/faqs/:faqId",
+  requireRole(...RESTAURANT_MANAGER_ROLES),
+  restaurantController.adminUpdateFaq
+);
 adminRestaurantRouter.delete(
   "/faqs/:faqId",
   requireRole(...RESTAURANT_MANAGER_ROLES),

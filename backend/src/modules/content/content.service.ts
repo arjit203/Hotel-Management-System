@@ -4,6 +4,7 @@ import { GalleryItem, GalleryOwnerType } from "./models/gallery.model";
 import { Faq, FaqApplicableTo } from "./models/faq.model";
 import { Offer, OfferApplicableTo } from "./models/offer.model";
 import { ApiError } from "../../utils/apiError.util";
+import { UpdateFaqInput } from "./content.validation";
 
 /**
  * Every admin mutation below takes the calling router's vertical and filters on
@@ -151,6 +152,15 @@ export async function createFaq(input: {
   displayOrder?: number;
 }) {
   return Faq.create(input);
+}
+
+export async function updateFaq(vertical: ContentVertical, id: string, updates: UpdateFaqInput) {
+  if (!isObjectId(id)) return null;
+  return Faq.findOneAndUpdate(
+    { _id: id, applicableTo: vertical },
+    { $set: updates },
+    { new: true, runValidators: true }
+  );
 }
 
 export async function deleteFaq(vertical: ContentVertical, id: string) {

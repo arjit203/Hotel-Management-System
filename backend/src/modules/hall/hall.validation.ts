@@ -67,7 +67,16 @@ export const createHallSchema = z.object({
   metaDescription: z.string().optional(),
 });
 
-export const updateHallSchema = createHallSchema.partial();
+// On update, `null` clears an optional field. Leaving a field out keeps its value,
+// so without this an admin could never remove a parking or guest-room count.
+export const updateHallSchema = createHallSchema.partial().extend({
+  tagline: createHallSchema.shape.tagline.nullable(),
+  parkingCapacity: createHallSchema.shape.parkingCapacity.nullable(),
+  guestRooms: createHallSchema.shape.guestRooms.nullable(),
+  whatsappNumber: createHallSchema.shape.whatsappNumber.nullable(),
+  metaTitle: createHallSchema.shape.metaTitle.nullable(),
+  metaDescription: createHallSchema.shape.metaDescription.nullable(),
+});
 
 // ---------- PACKAGE (admin) ----------
 export const createHallPackageSchema = z.object({
@@ -87,7 +96,13 @@ export const createHallPackageSchema = z.object({
   displayOrder: z.number().int().min(0).optional(),
 });
 
-export const updateHallPackageSchema = createHallPackageSchema.partial();
+// `null` clears a field, as in updateHallSchema.
+export const updateHallPackageSchema = createHallPackageSchema.partial().extend({
+  tagline: createHallPackageSchema.shape.tagline.nullable(),
+  suitableForMinGuests: createHallPackageSchema.shape.suitableForMinGuests.nullable(),
+  suitableForMaxGuests: createHallPackageSchema.shape.suitableForMaxGuests.nullable(),
+  isActive: z.boolean().optional(),
+});
 
 // ---------- SHOWCASE (admin) — decoration / catering / dining / floral ----------
 export const createHallShowcaseSchema = z.object({
@@ -197,6 +212,7 @@ export const createHallReviewSchema = z.object({
 export type CreateHallInput = z.infer<typeof createHallSchema>;
 export type UpdateHallInput = z.infer<typeof updateHallSchema>;
 export type CreateHallPackageInput = z.infer<typeof createHallPackageSchema>;
+export type UpdateHallPackageInput = z.infer<typeof updateHallPackageSchema>;
 export type CreateHallShowcaseInput = z.infer<typeof createHallShowcaseSchema>;
 export type ShowcaseQueryInput = z.infer<typeof showcaseQuerySchema>;
 export type SetHallAvailabilityInput = z.infer<typeof setHallAvailabilitySchema>;
