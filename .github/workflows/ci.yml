@@ -1,0 +1,38 @@
+# Checks every push and pull request. It deploys nothing and needs no secrets.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace=backend
+      - run: npm test
+
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [frontend, admin-panel]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Without a running API the pages are built in their "unavailable" state.
+      - run: npm run build --workspace=${{ matrix.app }}

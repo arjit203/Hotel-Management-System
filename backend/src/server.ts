@@ -4,7 +4,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import dotenv from "dotenv";
-import connectDB from "./config/db";
+import connectDB, { isDatabaseReady } from "./config/db";
+import { checkEnv } from "./config/env";
 import authRoutes from "./modules/auth/auth.routes";        // ← NEW
 import adminUserRoutes from "./modules/auth/adminUser.routes";
 import { errorHandler } from "./middlewares/error.middleware"; // ← NEW
@@ -38,19 +39,13 @@ const app = express();
 const PORT = process.env.PORT || 5100;
 
 /**
- * JWT secrets. Without them every login fails with a 500 at sign time, which is
- * confusing to diagnose — so say so at boot. In production it is fatal: an API
- * that cannot authenticate anyone should not come up looking healthy.
+ * In production a missing or wrong setting stops the server, so a half-configured
+ * deploy fails loudly instead of coming up looking healthy. Locally it only warns.
  */
 {
-  const missing = ["JWT_SECRET", "ADMIN_JWT_SECRET"].filter((name) => !process.env[name]);
-  if (missing.length > 0) {
-    console.error(
-      `\n⚠️  ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} not set. ` +
-        "Logins will fail until it is configured in backend/.env.\n"
-    );
-    if (process.env.NODE_ENV === "production") process.exit(1);
-  }
+  const { errors, warnings } = checkEnv(process.env);
+  for (const message of [...errors, ...warnings]) console.error(`⚠️  ${message}`);
+  if (errors.length > 0 && process.env.NODE_ENV === "production") process.exit(1);
 }
 
 /**
@@ -72,7 +67,8 @@ app.set("query parser", "simple");
  * CORS allowlist: the public site, the admin panel and any extras
  * (CORS_EXTRA_ORIGINS, comma-separated). Requests with no Origin header
  * (server-side Next fetches, curl, health checks) are allowed. If neither app
- * URL is configured we stay permissive so local dev can't break.
+ * URL is configured we stay permissive so local dev can't break. In production
+ * both are required (config/env.ts), so this never happens there.
  */
 const allowedOrigins = [
   process.env.FRONTEND_URL,
@@ -102,7 +98,14 @@ app.use(
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/v1/health", (_req, res) => {
-  res.json({ status: "ok", service: "7vachan-backend", timestamp: new Date().toISOString() });
+  // 503 without a database, so the host and uptime monitors see the failure.
+  const ready = isDatabaseReady();
+  res.status(ready ? 200 : 503).json({
+    status: ready ? "ok" : "unavailable",
+    service: "7vachan-backend",
+    database: ready ? "connected" : "disconnected",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.use("/api/v1/auth", authRoutes);   // ← NEW

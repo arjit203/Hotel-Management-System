@@ -1,7 +1,7 @@
 // ============================================================================
 // Demo content seeder — Hotel + Restaurant + Marriage Hall
 //
-//   cd backend && npx ts-node ../database/seeders/seed-demo-content.ts \
+//   cd backend && npx ts-node --cwd-mode ../database/seeders/seed-demo-content.ts \
 //     --email you@example.com --password yourpassword
 //
 // Fills every vertical with presentable photography and showcase copy so the
@@ -752,10 +752,14 @@ const HALL_OFFERS = [
 // HTTP LAYER
 // ============================================================================
 
-const API =
-  process.env.API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  `http://localhost:${process.env.PORT || 5000}/api/v1`;
+const API = process.env.API_BASE_URL || `http://localhost:${process.env.PORT || 5100}/api/v1`;
+
+// This script replaces galleries and images, so it only ever talks to a backend
+// on this machine. There is no override: demo content does not belong on a live site.
+if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(API).hostname)) {
+  console.error(`Refusing to run against ${new URL(API).hostname}. Demo content is for a local backend only.`);
+  process.exit(1);
+}
 
 /** Reads `--name value` or `--name=value` from argv. */
 function arg(name: string): string | undefined {
@@ -900,7 +904,7 @@ async function run() {
   if (!email || !password) {
     console.error(
       "Admin credentials are required — the seed writes through the admin API.\n\n" +
-        "  cd backend && npx ts-node ../database/seeders/seed-demo-content.ts \\\n" +
+        "  cd backend && npx ts-node --cwd-mode ../database/seeders/seed-demo-content.ts \\\n" +
         "    --email you@example.com --password yourpassword\n\n" +
         "Use the same login as the admin panel. Or set ADMIN_EMAIL / ADMIN_PASSWORD.\n"
     );

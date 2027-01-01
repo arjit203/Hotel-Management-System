@@ -23,10 +23,11 @@ one IP there.
 ## Health
 
 ### `GET /api/v1/health`
-No auth. Returns service status.
+No auth. Returns service status. **503** with `"status": "unavailable"` and
+`"database": "disconnected"` when the database cannot be reached.
 **Response 200:**
 ```json
-{ "status": "ok", "service": "7vachan-backend", "timestamp": "2026-07-25T06:51:25.780Z" }
+{ "status": "ok", "service": "7vachan-backend", "database": "connected", "timestamp": "2026-07-25T06:51:25.780Z" }
 ```
 
 ---

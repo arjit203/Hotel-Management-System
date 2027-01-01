@@ -283,7 +283,7 @@ Full endpoint reference: [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md
 ## 8. Getting started
 
 ### Prerequisites
-- Node.js 18+ and npm
+- Node.js 24 and npm
 - A MongoDB database (local or MongoDB Atlas)
 - *(Optional)* Razorpay, Cloudinary and SMTP credentials
 
@@ -320,8 +320,11 @@ See [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md) for the full list.
 ### 3. Create the first Super Admin
 ```bash
 cd backend
-npx ts-node ../database/seeders/seed-super-admin.ts
+SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='<12+ characters>' \
+  npx ts-node --cwd-mode ../database/seeders/seed-super-admin.ts
 ```
+There is no default password. Run it in Git Bash; for any database whose name does not end
+in `_dev`, add `--database <name>` to confirm.
 
 ### 4. Run
 ```bash
@@ -337,9 +340,9 @@ npm run dev:all
 With the backend running:
 ```bash
 cd backend
-npx ts-node ../database/seeders/seed-demo-content.ts --email <admin-email> --password <admin-password>
+npx ts-node --cwd-mode ../database/seeders/seed-demo-content.ts --email <admin-email> --password <admin-password>
 ```
-This is safe to re-run. It never touches bookings, reservations, enquiries, users or prices.
+It only runs against a backend on this machine. This is safe to re-run. It never touches bookings, reservations, enquiries, users or prices.
 
 ---
 
@@ -354,6 +357,7 @@ Run from the repository root:
 | `npm run dev:backend` | API on :5100 (auto-restart with nodemon) |
 | `npm run dev:admin` | Admin panel on :3101 |
 | `npm run build:all` | Builds backend (tsc), then both Next.js apps |
+| `npm test` | Backend tests. GitHub Actions also runs them, and all three builds, on every push |
 
 Per workspace: `npm run <build|start|lint|format> --workspace=backend|frontend|admin-panel`.
 Backend type-check: `cd backend && npx tsc --noEmit`.
@@ -379,9 +383,9 @@ These are known, deliberate gaps in the current version:
 - **Concurrent last-room bookings.** The availability check and booking creation don't run in one database transaction, so two simultaneous requests for the last room could both succeed. This is planned for a shared Booking Engine module.
 - **Payment confirmation depends on the browser's verify call.** There is no Razorpay webhook yet, so a payment whose verify call never arrives leaves the booking `pending`.
 - **Payments exist for Hotel only.** Marriage Hall payment after approval, and restaurant online ordering, are future phases.
-- **No automated tests yet.** Changes are verified manually and with TypeScript type-checks.
+- **Automated tests cover the backend only** (`npm test`). The two web apps are checked by their production builds.
 - **Single property today.** The data model supports several branches, but the site currently shows one.
 
 **Roadmap:** shared Booking Engine (transactions and locking), Razorpay webhooks,
-Marriage Hall payments, restaurant online ordering, WhatsApp integration and an
-automated test suite.
+Marriage Hall payments, restaurant online ordering, WhatsApp integration and
+web app tests.

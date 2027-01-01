@@ -15,7 +15,7 @@
 ---
 
 ## 1. Prerequisites
-- Node.js LTS (v20.x) — https://nodejs.org
+- Node.js 24 — https://nodejs.org
 - npm (comes with Node)
 - **MongoDB** (v7+) — local install, Docker, or MongoDB Atlas (cloud, free tier works for dev)
 - Git

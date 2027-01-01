@@ -4,7 +4,7 @@
  * Requests go over HTTP through the real routers, JWT check, role check and Zod
  * schemas. Only the database models are mocked.
  *
- * Run from backend/:  npx jest --preset ts-jest
+ * Run from backend/:  npm test
  */
 import express from "express";
 import type { Server } from "http";

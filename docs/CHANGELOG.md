@@ -4,6 +4,37 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 k] — Module 5: production readiness
+
+### Security
+- `body-parser` 1.20.6 → 1.20.9 (one crafted request could crash the server, GHSA-27r3-jxmh-p828).
+- `seed-super-admin.ts` has no default password any more, never prints it, and needs
+  `--database <name>` for any database not ending in `_dev`.
+- `seed-demo-content.ts` only talks to a backend on this machine.
+
+### Added
+- Start-up checks: production refuses to start with a missing or wrong key setting, including a
+  development database. Values are never logged (`config/env.ts`).
+- `deployment/scripts/check-client-ip.js` tells whether `TRUST_PROXY_HOPS` is right.
+- `npm test` works without extra flags. GitHub Actions runs the tests and all three builds.
+
+### Fixed
+- A failed first database connection left the server running but useless. Production now retries
+  five times, then exits so the host restarts it.
+- `/api/v1/health` returns 503 when the database is unreachable. It always said "ok" before.
+- The documented seeder command did not work on Node 24 (`--cwd-mode` added).
+
+### Not verified
+- **Past-date table reservations.** The regression request was refused (404), but it also used a
+  wrong dining area id, so this run does not prove the past-date rule on its own. That code was
+  not changed in this module.
+- A successful start in production mode against the real production database, and the GitHub
+  Actions workflow, which first runs on the next push.
+
+No schema, booking, payment, refund or enquiry rule changed.
+
+---
+
 ## [2027-01-01 j] — Clearable fields, no hardcoded business claims, honest ratings
 
 ### Added

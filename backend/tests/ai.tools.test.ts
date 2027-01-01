@@ -1,7 +1,7 @@
 /**
  * AI tool tests. No database, network or payment gateway is touched.
  *
- * Run from backend/:  npx jest --preset ts-jest
+ * Run from backend/:  npm test
  *
  * The parity tests call the real cancelBooking() and createEnquiry(), so if a
  * business rule changes there and not in the AI tool, they fail.

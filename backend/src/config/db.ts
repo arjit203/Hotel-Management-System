@@ -1,5 +1,4 @@
 // 7 Vachan - MongoDB connection setup (Mongoose)
-// SETUP STUB ONLY — no models/business logic yet, per project rules.
 
 import mongoose from "mongoose";
 import dns from "dns";
@@ -23,15 +22,35 @@ export async function connectDB(): Promise<void> {
   }
 
   const uri = process.env.MONGODB_URI || "mongodb://localhost:27017/vachan_dev";
+  const production = process.env.NODE_ENV === "production";
 
-  try {
-    await mongoose.connect(uri);
-    console.log("✅ MongoDB connected successfully");
-  } catch (error) {
-    console.error("❌ MongoDB connection failed:", error);
-    console.error("   Backend will keep running, but DB-dependent routes will fail.");
-    console.error("   Make sure MongoDB is running and MONGODB_URI is set correctly in backend/.env");
+  // Mongoose reconnects by itself after a dropped connection, but it never
+  // retries a failed FIRST one. Without these retries the server would stay up
+  // and fail every request until someone restarted it.
+  const attempts = production ? 5 : 1;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
+      console.log("✅ MongoDB connected successfully");
+      return;
+    } catch (error) {
+      console.error(`❌ MongoDB connection failed (attempt ${attempt} of ${attempts}):`, (error as Error).message);
+      if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 5_000));
+    }
   }
+
+  if (production) {
+    // Exiting makes the host restart us, and keeps a broken deploy from going live.
+    console.error("   No database, so the server is stopping.");
+    process.exit(1);
+  }
+  console.error("   Backend will keep running, but DB-dependent routes will fail.");
+  console.error("   Make sure MongoDB is running and MONGODB_URI is set correctly in backend/.env, then restart.");
+}
+
+/** True while the database can answer queries. */
+export function isDatabaseReady(): boolean {
+  return mongoose.connection.readyState === 1;
 }
 
 export default connectDB;

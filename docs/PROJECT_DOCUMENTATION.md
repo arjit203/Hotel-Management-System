@@ -31,6 +31,7 @@ Unified booking + management platform for Hotel, Marriage Hall, and Restaurant u
 | Booking Engine (shared conflict/locking hardening) | ⬜ Not started — see Known Limitations below |
 | Payments | 🟡 Partial — Hotel advance payment (Razorpay order → signature verification) and refunds on cancellation are live in `utils/razorpay.util.ts` + `hotel/booking.service.ts`. Marriage Hall post-approval payment and a standalone Payments module are not built |
 | **AI Concierge (customer chatbot)** | ✅ Built — chat endpoint, live-data tools and chat widget. See §13 |
+| **Module 5: Production readiness** | ✅ Complete (2027-01-01) for its approved scope. Going live still needs the items in §16 |
 | **Admin Console UI (Hotel + Restaurant + Marriage Hall, shared Admin Design System)** | ✅ Built — see §7. Awaiting a manual click-through of the write paths |
 
 ---
@@ -534,7 +535,7 @@ presentable photography and showcase copy, so the site can be reviewed and
 demonstrated before the owner's own photographs exist.
 
 ```bash
-cd backend && npx ts-node ../database/seeders/seed-demo-content.ts \
+cd backend && npx ts-node --cwd-mode ../database/seeders/seed-demo-content.ts \
   --email you@example.com --password yourpassword
 ```
 
@@ -757,9 +758,9 @@ query; one set of writers renders any of them. A seventh export is one object.
 | Var | Purpose | Default / example |
 |---|---|---|
 | `CORS_EXTRA_ORIGINS` | Extra allowed browser origins, comma-separated, beyond `FRONTEND_URL` / `ADMIN_PANEL_URL` | empty · `https://www.example.com,https://staging.example.com` |
-| `TRUST_PROXY_HOPS` | Reverse-proxy hops to trust so `req.ip` (rate limits, audit IPs) is the real client. **Set to 1 behind Nginx / Render / a load balancer** | `0` |
+| `TRUST_PROXY_HOPS` | Reverse-proxy hops to trust so `req.ip` (rate limits, audit IPs) is the real client. **Measure it, don't guess: see §12** | `0` |
 | `DISABLE_PUBLIC_DNS_OVERRIDE` | `true` skips forcing the 8.8.8.8 / 1.1.1.1 resolvers in `config/db.ts` (needed on networks that only allow internal DNS) | unset (override on) |
-| `NODE_ENV` | `production` makes missing `JWT_SECRET` / `ADMIN_JWT_SECRET` fatal at boot, and stops full email bodies (which contain reset links) being logged | unset |
+| `NODE_ENV` | `production` makes the start-up checks in §12 fatal, and stops full email bodies (which contain reset links) being logged | unset |
 
 `PORT` now falls back to `5100` (was 5000) to match both frontends.
 
@@ -909,9 +910,19 @@ keys), not a code read. Method and what it proved, so the next QA run can repeat
   npm otherwise skips `typescript` and the build fails.
 - **CORS** allows exactly `FRONTEND_URL` and `ADMIN_PANEL_URL` (verified: both real
   origins allowed, Vercel preview URLs and foreign origins blocked).
-- **`/api/v1/health` does not check the database** — a "Live" Render deploy with
-  Atlas blocked still passes it; check the log for `MongoDB connected successfully`
-  and that `/api/v1/hotels` returns data.
+- **The URLs above are out of date (2027-01-01).** The public site is
+  https://7vachan.vercel.app, and both `hotel-management-system-…vercel.app` addresses return
+  404. `FRONTEND_URL` and `ADMIN_PANEL_URL` on Render must be the current ones.
+- **Start-up checks (`config/env.ts`).** With `NODE_ENV=production` the server refuses to start
+  without `MONGODB_URI`, `JWT_SECRET`, `ADMIN_JWT_SECRET`, `FRONTEND_URL` and
+  `ADMIN_PANEL_URL`, or when `MONGODB_URI` names no database or one ending in `_dev` / `_test`.
+  Render then keeps the previous deploy running. **Set all five before deploying.**
+- **Database down at start:** five tries over about 70 seconds, then the server exits so
+  Render restarts it. `/api/v1/health` returns 503 while the database is unreachable.
+- **`TRUST_PROXY_HOPS` must be measured.** Too low and strangers share one rate limit; too
+  high and anyone can dodge it with a fake header. Run
+  `node deployment/scripts/check-client-ip.js https://<api host>`, change the value by 1 as it
+  says, redeploy, and repeat until it says LOOKS RIGHT. Then confirm from a second network.
 - **Not configured yet:** SMTP (emails are logged, not sent — password reset
   unavailable), custom domain, Razorpay live keys. Vercel Hobby is for
   non-commercial use; a live business needs Vercel Pro.
@@ -1071,3 +1082,44 @@ stored as `null`: the schema default is 3, and removing the field would bring th
 
 Text that stays in the code is brand wording ("One address, three worlds") and descriptions of
 what the site itself does ("no payment needed to reserve a table").
+
+---
+
+## 16. Module 5: Production readiness
+
+**Status: complete and approved, 2027-01-01.** Not yet deployed. Work is tracked module by
+module: one approved scope, one completion report.
+
+| Ref | Done in Module 5 |
+|---|---|
+| H1 | `deployment/scripts/check-client-ip.js` checks `TRUST_PROXY_HOPS`; a missing value is logged. **The live value still has to be measured and set** |
+| H3 | Production retries the first database connection, then exits. `/health` returns 503 without a database |
+| H4 | `body-parser` 1.20.9 |
+| H7 | Super admin seeder: no default password, never printed, live database must be named |
+| M4 | Demo seeder runs against a local backend only |
+| M5 | Start-up checks in `config/env.ts` |
+| M11 | `npm test` and GitHub Actions |
+
+**Not verified:** the past-date rule for table reservations was not tested on its own (the test
+request also had a wrong dining area id); a successful production-mode start on the real
+production database; the GitHub Actions workflow on GitHub.
+
+### Before going live (owner)
+- Render: set `MONGODB_URI`, `JWT_SECRET`, `ADMIN_JWT_SECRET`, `FRONTEND_URL`
+  (`https://7vachan.vercel.app`) and `ADMIN_PANEL_URL`. The server will not start without them.
+- Find or redeploy the admin panel: its documented address returns 404.
+- Measure and set `TRUST_PROXY_HOPS` (§12). Check `GEMINI_API_KEY`, `GEMINI_MODEL`, `NODE_ENV`.
+- Change the production admin password if the account was made with the seeder's old default.
+- Enter the real business details and all four policies in the production admin panel.
+- Decide on paid hosting, and confirm database backups.
+- Razorpay: account approval, live keys, automatic capture. **Not before the webhook exists.**
+
+### Open findings for future modules
+| Severity | Finding |
+|---|---|
+| Critical | No Razorpay webhook: a paid booking stays `pending` if the browser closes (C3) |
+| High | Email: Render Free blocks SMTP, so an HTTPS email API or a paid plan is needed (H2) |
+| High | Next.js 14 no longer gets security fixes; upgrade to 15 (H5) |
+| High | Two guests can take the last room or table at the same moment (H6) |
+| Medium | AI time limit and daily limit (M1, M2), chat privacy notice (M3), stuck refunds (M6), customer sessions survive a password reset (M8), no CSP (M9), no error alerts (M10) |
+| Low | MongoDB driver upgrade, graceful shutdown, forgot-password timing, SMTP port 465, separate `SETTINGS_SECRET_KEY`, unused `db:seed` and `axios` (L1–L6) |
