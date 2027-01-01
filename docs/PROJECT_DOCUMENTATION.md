@@ -963,6 +963,10 @@ Gemini*, which then asks the customer for a correction or apologises.
   `cancelBooking()`; the tool mirrors it and a test compares the two.
 - Hall guests: the online form accepts up to `hall.floatingCapacity`, as `createEnquiry()`
   enforces. Packages may be listed for more; above the limit the customer must call.
+- Source priority: the saved record wins over FAQs. FAQs are sent separately as `generalFaqs`
+  and are used for explanations and house rules only. Empty record fields, and capacities that
+  contradict each other, go into `notConfirmed`: the assistant then refers to the team instead
+  of quoting an FAQ. A facility counts only if it is in the saved facilities list.
 - Reviews are left out: they are written by the public, so they could carry instructions
   aimed at the AI.
 

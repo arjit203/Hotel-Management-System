@@ -4,6 +4,28 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 h] — Admin-managed business information, stage 4: FAQ editing and AI data priority
+
+### Added
+- **Edit** on every FAQ in the admin panel, for hotel, restaurant and hall. Only the changed
+  text is sent, through the FAQ update API from stage 1.
+
+### Changed (AI concierge)
+- `get_business_info` returns FAQs under `generalFaqs`, apart from the saved record and with
+  a rule that they may be out of date. The prompt says the saved record wins, and that the
+  two are never combined.
+- Empty record fields (parking, guest rooms, a day without hours…) are listed in
+  `notConfirmed`, so the assistant asks the customer to confirm with the team even if an FAQ
+  states a value.
+- When saved capacities contradict each other (a space larger than the venue), those figures
+  are withheld and listed in `notConfirmed`.
+- Hotel details include the booking terms, so an old FAQ about the advance cannot win.
+
+No FAQ is rewritten or deleted. Booking, payment, refund and enquiry rules, the database
+schema and the public API are unchanged.
+
+---
+
 ## [2027-01-01 g] — Hall spaces editor: quick edits no longer undo each other
 
 ### Fixed

@@ -8,6 +8,9 @@
  */
 import { Hotel } from "../src/modules/hotel/models/hotel.model";
 import { HotelBooking } from "../src/modules/hotel/models/hotelBooking.model";
+import { Room } from "../src/modules/hotel/models/room.model";
+import { Restaurant } from "../src/modules/restaurant/models/restaurant.model";
+import { DiningArea } from "../src/modules/restaurant/models/diningArea.model";
 import { cancelBooking } from "../src/modules/hotel/booking.service";
 import { createEnquiry } from "../src/modules/hall/enquiry.service";
 import * as hallService from "../src/modules/hall/hall.service";
@@ -208,6 +211,85 @@ describe("marriage hall enquiry limit", () => {
     const result = await info(500);
     expect(result.onlineEnquiry.canSubmitOnline).toBe(false);
     expect(result.enquiryUrl).toBeUndefined();
+  });
+});
+
+describe("saved records and FAQs", () => {
+  const info = (topic: string) => call("get_business_info", { topic });
+  const useHall = (changes: object) =>
+    jest.mocked(hallService.listHalls).mockResolvedValue([{ ...hall, ...changes }] as never);
+
+  test("FAQs are kept apart from the record, with the rule attached", async () => {
+    jest.mocked(contentService.getFaqs).mockResolvedValue([
+      { question: "How many guests?", answer: "Up to 800 seated." },
+    ] as never);
+    const result = await info("marriage_hall");
+    expect(result.seatedCapacity).toBe(300);
+    expect(result.faqs).toBeUndefined();
+    expect(result.generalFaqs.rule).toMatch(/may be out of date/);
+    expect(result.generalFaqs.items).toEqual([{ question: "How many guests?", answer: "Up to 800 seated." }]);
+  });
+
+  test("empty hall fields are listed as not confirmed, 0 is a real value", async () => {
+    expect((await info("marriage_hall")).notConfirmed).toEqual([
+      "number of parking spaces",
+      "number of guest rooms",
+      "facilities",
+    ]);
+    useHall({ parkingCapacity: 0, guestRooms: 7, features: [{ name: "Lift" }] });
+    expect((await info("marriage_hall")).notConfirmed).toEqual([]);
+  });
+
+  test("capacities that contradict each other are withheld, the others stay", async () => {
+    useHall({
+      spaces: [
+        { label: "Main", seated: 600, floating: 900 },
+        { label: "Terrace", seated: 120, floating: 200 },
+      ],
+    });
+    const result = await info("marriage_hall");
+    expect(result.seatedCapacity).toBeUndefined();
+    expect(result.floatingCapacity).toBe(1000);
+    expect(result.spaces[0]).toEqual({ label: "Main", floating: 900 });
+    expect(result.spaces[1]).toEqual({ label: "Terrace", seated: 120, floating: 200 });
+    expect(result.notConfirmed[0]).toBe("total seated capacity, and seated capacity of Main");
+    // The enquiry form's limit is a working rule, not a claim about the venue.
+    expect(result.onlineEnquiry.maxGuestsAcceptedByForm).toBe(1000);
+  });
+
+  test("restaurant: a day without saved hours is not confirmed", async () => {
+    jest.spyOn(Restaurant, "find").mockReturnValue({
+      sort: async () => [
+        {
+          _id: hall._id,
+          name: "R",
+          features: [{ name: "AC" }],
+          averageCostForTwo: 900,
+          serviceHours: [1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+            dayOfWeek,
+            openTime: "12:00",
+            closeTime: "22:00",
+            isClosed: dayOfWeek === 1,
+          })),
+        },
+      ],
+    } as never);
+    jest.spyOn(DiningArea, "find").mockReturnValue({ sort: async () => [] } as never);
+    const result = await info("restaurant");
+    expect(result.notConfirmed).toEqual(["Sunday opening hours"]);
+    expect(result.openingHours[0]).toEqual({ day: "Monday", hours: "Closed" });
+  });
+
+  test("hotel: carries the booking terms and lists what is missing", async () => {
+    settings.getPublicSettings.mockResolvedValue({ booking: { hotelAdvancePercent: 100 }, legal: {} });
+    jest.spyOn(Hotel, "find").mockReturnValue({
+      sort: async () => [{ _id: hall._id, name: "H", checkInTime: "14:00", amenities: [] }],
+    } as never);
+    jest.spyOn(Room, "find").mockReturnValue({ sort: async () => [] } as never);
+    const result = await info("hotel");
+    expect(result.checkInTime).toBe("14:00");
+    expect(result.bookingTerms.advancePaymentPercent).toBe(100);
+    expect(result.notConfirmed).toEqual(["check-out time", "facilities", "room types and prices"]);
   });
 });
 

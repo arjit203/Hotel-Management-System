@@ -165,6 +165,15 @@ async function checkRoomAvailability(rawArgs: unknown) {
 
 // ---------- TOOL 2: get_business_info ----------
 
+//
+// Two kinds of source. The saved record (fields an admin edits in the property and
+// package forms) is current. FAQs are free text that nobody is forced to update when
+// a record changes, so they go out under their own name with a rule attached. The
+// prompt repeats the rule ("Which source to trust").
+
+const FAQ_RULE =
+  "These answers were written separately and may be out of date. Answer questions about house rules, what is allowed and how things work from them directly. Never take a number, time, price, capacity, facility, dish or package detail from them: those come from the other fields, and if they are not there, the team must confirm.";
+
 /** FAQs and running offers, the way each public page shows them. */
 async function getFaqsAndOffers(vertical: "hotel" | "restaurant" | "hall", ownerId: string) {
   const [faqs, offers] = await Promise.all([
@@ -172,22 +181,33 @@ async function getFaqsAndOffers(vertical: "hotel" | "restaurant" | "hall", owner
     contentService.getActiveOffers(vertical, ownerId),
   ]);
   return {
-    faqs: faqs.map(({ question, answer }) => ({ question, answer })),
     offers: offers.map(({ title, description, validTo }) => ({
       title,
       description,
       validUntil: validTo.toISOString().slice(0, 10),
     })),
+    generalFaqs: {
+      rule: FAQ_RULE,
+      items: faqs.map(({ question, answer }) => ({ question, answer })),
+    },
   };
+}
+
+/** Names of the record's own fields that are empty, so the AI is told they are unknown. */
+function missingFacts(facts: Record<string, unknown>): string[] {
+  return Object.entries(facts)
+    .filter(([, value]) => value == null || value === "" || (Array.isArray(value) && value.length === 0))
+    .map(([name]) => name);
 }
 
 async function getHotelInfo() {
   const [hotel] = await hotelService.listHotels();
   if (!hotel) throw new ApiError(404, "Hotel details are not available right now.");
   const id = String(hotel._id);
-  const [rooms, content] = await Promise.all([
+  const [rooms, content, policies] = await Promise.all([
     hotelService.listRoomsForHotel(id),
     getFaqsAndOffers("hotel", id),
+    getBookingPolicies(),
   ]);
   return {
     name: hotel.name,
@@ -207,6 +227,13 @@ async function getHotelInfo() {
       pricePerNight: room.basePrice,
       amenities: room.amenities,
     })),
+    bookingTerms: policies.hotel,
+    notConfirmed: missingFacts({
+      "check-in time": hotel.checkInTime,
+      "check-out time": hotel.checkOutTime,
+      facilities: hotel.amenities,
+      "room types and prices": rooms,
+    }),
     ...content,
     pageUrl: "/hotel",
   };
@@ -244,6 +271,17 @@ async function getRestaurantInfo() {
     facilities: restaurant.features.map((feature) => feature.name),
     diningAreas: areas.map(({ name, description, minimumSpend }) => ({ name, description, minimumSpend })),
     onlineReservationsOpen: settings.booking.restaurantEnabled !== false,
+    notConfirmed: missingFacts({
+      // Every day needs a saved row: a day without one is unknown, not open.
+      ...Object.fromEntries(
+        WEEKDAYS.map((name, day) => [
+          `${name} opening hours`,
+          restaurant.serviceHours.find((h) => h.dayOfWeek === day),
+        ])
+      ),
+      facilities: restaurant.features,
+      "average cost for two": restaurant.averageCostForTwo,
+    }),
     ...content,
     reservationUrl: "/restaurant/reserve",
   };
@@ -281,6 +319,36 @@ const businessInfoWithGuestsSchema = businessInfoArgsSchema.extend({
   guestCount: z.number().int().positive().optional(),
 });
 
+/**
+ * A single space cannot seat more than the whole venue. When the saved figures say
+ * so, one of them is wrong and we can't tell which, so neither is given to the AI.
+ */
+function checkCapacities(hall: {
+  seatedCapacity: number;
+  floatingCapacity: number;
+  spaces: { label: string; seated: number; floating: number; description?: string }[];
+}) {
+  const unclear = (kind: "seated" | "floating", venue: number) =>
+    hall.spaces.filter((space) => space[kind] > venue).map((space) => space.label);
+  const seated = unclear("seated", hall.seatedCapacity);
+  const floating = unclear("floating", hall.floatingCapacity);
+
+  return {
+    ...(seated.length === 0 ? { seatedCapacity: hall.seatedCapacity } : {}),
+    ...(floating.length === 0 ? { floatingCapacity: hall.floatingCapacity } : {}),
+    spaces: hall.spaces.map(({ label, description, ...space }) => ({
+      label,
+      ...(seated.includes(label) ? {} : { seated: space.seated }),
+      ...(floating.includes(label) ? {} : { floating: space.floating }),
+      description,
+    })),
+    notConfirmed: [
+      ...(seated.length > 0 ? [`total seated capacity, and seated capacity of ${seated.join(", ")}`] : []),
+      ...(floating.length > 0 ? [`total floating capacity, and floating capacity of ${floating.join(", ")}`] : []),
+    ],
+  };
+}
+
 async function getHallInfo(guestCount?: number) {
   const [hall] = await hallService.listHalls();
   if (!hall) throw new ApiError(404, "Marriage hall details are not available right now.");
@@ -296,18 +364,21 @@ async function getHallInfo(guestCount?: number) {
   const enquiriesOpen = settings.booking.hallEnquiriesEnabled !== false;
   const overLimit = guestCount !== undefined && guestCount > onlineLimit;
   const canEnquireOnline = enquiriesOpen && !overLimit;
+  const capacity = checkCapacities(hall);
 
   return {
     name: hall.name,
     description: hall.description,
-    seatedCapacity: hall.seatedCapacity,
-    floatingCapacity: hall.floatingCapacity,
-    spaces: hall.spaces.map(({ label, seated, floating, description }) => ({
-      label,
-      seated,
-      floating,
-      description,
-    })),
+    ...capacity,
+    notConfirmed: [
+      ...capacity.notConfirmed,
+      ...missingFacts({
+        "number of parking spaces": hall.parkingCapacity,
+        "number of guest rooms": hall.guestRooms,
+        facilities: hall.features,
+        packages,
+      }),
+    ],
     eventTypes: hall.eventTypes,
     facilities: hall.features.map((feature) => feature.name),
     parkingCapacity: hall.parkingCapacity,
