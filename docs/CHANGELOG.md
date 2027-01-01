@@ -4,6 +4,15 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 g] — Hall spaces editor: quick edits no longer undo each other
+
+### Fixed
+- Editing a space again before the page had reloaded saved the old list over the previous
+  change. Editing now stays locked until the fresh data is in, as in the opening hours and
+  facilities editors (`admin-panel/src/components/hall/SpacesPanel.tsx`).
+
+---
+
 ## [2027-01-01 f] — Admin-managed business information, stage 3: Restaurant and Hotel forms
 
 ### Added (`admin-panel/` only)

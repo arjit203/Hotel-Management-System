@@ -61,7 +61,11 @@ export default function SpacesPanel({
   hallId: string;
   spaces: HallSpace[];
   venue: VenueCapacity;
-  onChanged: () => void;
+  /**
+   * Reloads the hall. Awaited before another edit is allowed: every save sends the
+   * whole list, so editing the old copy would undo the change just made.
+   */
+  onChanged: () => Promise<void>;
 }) {
   const { toastSuccess, toastError } = useToast();
   const confirm = useConfirm();
@@ -117,15 +121,15 @@ export default function SpacesPanel({
 
     setSaving(true);
     const res = await adminApi.put(`/admin/halls/${hallId}`, { spaces: next });
-    setSaving(false);
-
     if (!res.success) {
+      setSaving(false);
       setFormError(formatApiError(res));
       return;
     }
     toastSuccess(editing === null ? `${label} added.` : `${label} updated.`);
+    await onChanged();
+    setSaving(false);
     setOpen(false);
-    onChanged();
   }
 
   async function handleRemove(index: number) {
@@ -138,15 +142,17 @@ export default function SpacesPanel({
     });
     if (!ok) return;
 
+    setSaving(true);
     const res = await adminApi.put(`/admin/halls/${hallId}`, {
       spaces: spaces.filter((_, i) => i !== index),
     });
-    if (!res.success) {
+    if (res.success) {
+      toastSuccess(`${label} removed.`);
+      await onChanged();
+    } else {
       toastError(formatApiError(res));
-      return;
     }
-    toastSuccess(`${label} removed.`);
-    onChanged();
+    setSaving(false);
   }
 
   const formIssue = spaceCapacityIssue(
@@ -158,7 +164,7 @@ export default function SpacesPanel({
     <div className="card">
       <div className="card-header">
         <h2 className="card-title">Spaces</h2>
-        <Button size="sm" icon={<Plus size={14} />} onClick={() => openForm(null)}>
+        <Button size="sm" icon={<Plus size={14} />} disabled={saving} onClick={() => openForm(null)}>
           Add space
         </Button>
       </div>
@@ -183,7 +189,8 @@ export default function SpacesPanel({
                     <div className="flex shrink-0">
                       <button
                         type="button"
-                        className="btn-icon"
+                        className="btn-icon disabled:opacity-40"
+                        disabled={saving}
                         aria-label={`Edit ${space.label}`}
                         onClick={() => openForm(index)}
                       >
@@ -191,7 +198,8 @@ export default function SpacesPanel({
                       </button>
                       <button
                         type="button"
-                        className="btn-icon"
+                        className="btn-icon disabled:opacity-40"
+                        disabled={saving}
                         aria-label={`Remove ${space.label}`}
                         onClick={() => void handleRemove(index)}
                       >
