@@ -27,7 +27,7 @@ export type ChatInput = z.infer<typeof chatSchema>;
 // Arguments come from the AI model, so they are checked exactly like user input.
 
 // Strict on purpose: `new Date("2027-02-30")` silently becomes 2 March.
-const isoDate = z.string().refine((value) => {
+export const isoDate = z.string().refine((value) => {
   const date = new Date(value);
   return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, "Must be a real calendar date in YYYY-MM-DD format.");

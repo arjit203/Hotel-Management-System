@@ -14,10 +14,11 @@ import { DiningArea } from "../src/modules/restaurant/models/diningArea.model";
 import { cancelBooking } from "../src/modules/hotel/booking.service";
 import { createEnquiry } from "../src/modules/hall/enquiry.service";
 import * as hallService from "../src/modules/hall/hall.service";
+import { Hall } from "../src/modules/hall/models/hall.model";
 import * as contentService from "../src/modules/content/content.service";
 import * as settingsService from "../src/modules/settings/settings.service";
 import { runTool, toolDefinitions } from "../src/modules/ai/ai.tools";
-import { chat } from "../src/modules/ai/ai.service";
+import { chat, replaceUnknownPhones } from "../src/modules/ai/ai.service";
 
 const mockGemini = jest.fn();
 jest.mock("@google/genai", () => ({
@@ -93,6 +94,8 @@ beforeEach(() => {
   jest.spyOn(Hotel, "findById").mockResolvedValue({ name: "Test Hotel" } as never);
   jest.spyOn(console, "error").mockImplementation(() => {});
   delete process.env.CANCELLATION_FREE_WINDOW_HOURS;
+  jest.spyOn(Hotel, "find").mockReturnValue({ sort: async () => [] } as never);
+  jest.spyOn(Restaurant, "find").mockReturnValue({ sort: async () => [] } as never);
   settings.getStoredSettingValue.mockResolvedValue(undefined);
   settings.getPublicSettings.mockResolvedValue({ booking: {}, legal: {} });
   jest.mocked(contentService.getFaqs).mockResolvedValue([]);
@@ -201,9 +204,18 @@ describe("marriage hall enquiry limit", () => {
   });
 
   test("package size and form limit are separate", async () => {
+    jest.mocked(hallService.listPackages).mockResolvedValue([
+      { name: "Gold", suitableForMinGuests: 100, suitableForMaxGuests: 400 },
+    ] as never);
     const result = await info();
-    expect(result.packages[0].packageMaxGuests).toBe(1200);
+    expect(result.packages[0]).toMatchObject({ packageMinGuests: 100, packageMaxGuests: 400 });
     expect(result.onlineEnquiry.maxGuestsAcceptedByForm).toBe(1000);
+  });
+
+  test("a package larger than the venue has its maximum withheld", async () => {
+    const result = await info(); // Royal: 1200 guests in a venue for 1000
+    expect(result.packages[0].packageMaxGuests).toBeUndefined();
+    expect(result.notConfirmed).toContain("maximum guests for the Royal package");
   });
 
   test("no form link when enquiries are switched off", async () => {
@@ -226,11 +238,14 @@ describe("saved records and FAQs", () => {
     const result = await info("marriage_hall");
     expect(result.seatedCapacity).toBe(300);
     expect(result.faqs).toBeUndefined();
+    expect(result.description).toBeUndefined();
+    expect(result.introduction.rule).toMatch(/proves nothing/);
     expect(result.generalFaqs.rule).toMatch(/may be out of date/);
     expect(result.generalFaqs.items).toEqual([{ question: "How many guests?", answer: "Up to 800 seated." }]);
   });
 
   test("empty hall fields are listed as not confirmed, 0 is a real value", async () => {
+    jest.mocked(hallService.listPackages).mockResolvedValue([{ name: "Gold" }] as never);
     expect((await info("marriage_hall")).notConfirmed).toEqual([
       "number of parking spaces",
       "number of guest rooms",
@@ -238,6 +253,22 @@ describe("saved records and FAQs", () => {
     ]);
     useHall({ parkingCapacity: 0, guestRooms: 7, features: [{ name: "Lift" }] });
     expect((await info("marriage_hall")).notConfirmed).toEqual([]);
+    useHall({ seatedCapacity: 0, parkingCapacity: 0, guestRooms: 7, features: [{ name: "Lift" }] });
+    const zero = await info("marriage_hall");
+    expect(zero.seatedCapacity).toBeUndefined(); // a venue for nobody means "not filled in"
+    expect(zero.notConfirmed).toEqual(["total seated capacity"]);
+    expect(zero.parkingCapacity).toBe(0);
+  });
+
+  test("the real refund rule is marked as above any published policy text", async () => {
+    settings.getPublicSettings.mockResolvedValue({
+      booking: {},
+      legal: { refundPolicy: "Full refund any time." },
+    });
+    const result = await info("booking_policies");
+    expect(result.hotel.cancellation).toMatch(/at least 24 hours before 5:30 am/);
+    expect(result.publishedTextRule).toMatch(/go by the hotel fields/);
+    expect(result.refundPolicy).toBe("Full refund any time.");
   });
 
   test("capacities that contradict each other are withheld, the others stay", async () => {
@@ -278,6 +309,14 @@ describe("saved records and FAQs", () => {
     const result = await info("restaurant");
     expect(result.notConfirmed).toEqual(["Sunday opening hours"]);
     expect(result.openingHours[0]).toEqual({ day: "Monday", hours: "Closed" });
+    expect(result.reservationNote).toMatch(/No table can be booked on Monday/);
+
+    const on = async (date: string) =>
+      (await call("get_business_info", { topic: "restaurant", date })).requestedDate;
+    expect(await on("2027-04-05")).toMatchObject({ day: "Monday, 2027-04-05", hours: "Closed" });
+    expect(await on("2027-04-06")).toEqual({ day: "Tuesday, 2027-04-06", hours: "12:00-22:00" });
+    expect(await on("2027-04-11")).toEqual({ day: "Sunday, 2027-04-11", hours: "Not confirmed" });
+    expect((await call("get_business_info", { topic: "restaurant", date: "Monday" })).isError).toBe(true);
   });
 
   test("hotel: carries the booking terms and lists what is missing", async () => {
@@ -290,6 +329,41 @@ describe("saved records and FAQs", () => {
     expect(result.checkInTime).toBe("14:00");
     expect(result.bookingTerms.advancePaymentPercent).toBe(100);
     expect(result.notConfirmed).toEqual(["check-out time", "facilities", "room types and prices"]);
+  });
+});
+
+test("space capacities survive being read from real Mongoose documents", async () => {
+  const doc = new Hall({
+    ...hall,
+    spaces: [{ label: "Lawn", seated: 200, floating: 400, description: "Garden" }],
+  });
+  jest.mocked(hallService.listHalls).mockResolvedValue([doc] as never);
+  const result = await call("get_business_info", { topic: "marriage_hall" });
+  expect(result.spaces).toEqual([{ label: "Lawn", seated: 200, floating: 400, description: "Garden" }]);
+});
+
+describe("phone numbers in replies", () => {
+  const phones = ["09993542874"];
+
+  test("an invented number is replaced, in any format", () => {
+    for (const fake of ["+91-7672-234567", "98765 43210", "07672234567"]) {
+      expect(replaceUnknownPhones(`Call ${fake} now.`, phones, "")).toBe("Call 09993542874 now.");
+    }
+    expect(replaceUnknownPhones("Call 9876543210.", [], "")).toBe("Call our front desk.");
+  });
+
+  test("saved numbers, the customer's own number, dates, prices and links are left alone", () => {
+    const text =
+      "Call 9993542874 or +91 99935 42874. ₹3,50,000 for 2027-04-10 to 2027-04-12: /hotel/rooms?checkInDate=2027-04-10&checkOutDate=2027-04-12";
+    expect(replaceUnknownPhones(text, phones, "")).toBe(text);
+    expect(replaceUnknownPhones("You typed 9000000001.", phones, "my number is 9000000001")).toBe("You typed 9000000001.");
+  });
+
+  test("the saved number goes into the prompt and a made-up one never reaches the customer", async () => {
+    process.env.GEMINI_API_KEY = "test";
+    mockGemini.mockResolvedValueOnce({ steps: [], output_text: "Please call +91-7672-234567." });
+    await expect(chat({ message: "Casino?", history: [] })).resolves.toBe("Please call 9999999999.");
+    expect(mockGemini.mock.calls[0][0].system_instruction).toContain("marriage hall 9999999999");
   });
 });
 

@@ -946,7 +946,7 @@ Gemini*, which then asks the customer for a correction or apologises.
 | Tool | Parameters | Returns |
 |---|---|---|
 | `check_room_availability` | `checkIn`, `checkOut` (YYYY-MM-DD), `adults`, optional `children`, optional `maxBudgetPerNight` (rupees, whole group) | Room types with free units, rooms needed, prices and links |
-| `get_business_info` | `topic`: `hotel`, `restaurant`, `restaurant_menu`, `marriage_hall`, `offers`, `booking_policies`; optional `guestCount` (marriage hall) | Only that topic, as visitors can see it |
+| `get_business_info` | `topic`: `hotel`, `restaurant`, `restaurant_menu`, `marriage_hall`, `offers`, `booking_policies`; optional `guestCount` (marriage hall), `date` (restaurant) | Only that topic, as visitors can see it |
 | `check_refund_eligibility` | `checkIn`, optional `cancelDate`, `cancelTime` (HH:MM, India time) | Status, exact cutoff in India time, and the rule |
 
 **Tool rules**
@@ -963,10 +963,13 @@ Gemini*, which then asks the customer for a correction or apologises.
   `cancelBooking()`; the tool mirrors it and a test compares the two.
 - Hall guests: the online form accepts up to `hall.floatingCapacity`, as `createEnquiry()`
   enforces. Packages may be listed for more; above the limit the customer must call.
-- Source priority: the saved record wins over FAQs. FAQs are sent separately as `generalFaqs`
-  and are used for explanations and house rules only. Empty record fields, and capacities that
+- Source priority: the saved record wins over free text. Property descriptions
+  (`introduction`) and FAQs (`generalFaqs`) are sent separately, each with its own rule. FAQs
+  are used for explanations and house rules only. Empty record fields, and capacities that
   contradict each other, go into `notConfirmed`: the assistant then refers to the team instead
   of quoting an FAQ. A facility counts only if it is in the saved facilities list.
+- Phone numbers: the saved ones are in every prompt, and `replaceUnknownPhones()` in
+  `ai.service.ts` swaps any other number in a reply for a saved one.
 - Reviews are left out: they are written by the public, so they could carry instructions
   aimed at the AI.
 
@@ -1008,3 +1011,37 @@ not be asked for personal details. Move to the paid tier before real customer us
 - Replies are shown as text, never HTML. Only known site pages become links.
 - Hidden on `/hotel/booking`, so nothing covers the payment form. On Marriage Hall pages the
   button sits higher, above the "Check your date" bar.
+
+---
+
+## 14. Temporary sample data (development only)
+
+`7vachan_dev` holds **made-up sample details**, so the site and the AI can be tested before the
+owner enters the real ones. Nothing in it is verified. Every sample description ends with
+"Sample text for testing. Replace it in the admin panel.", and every policy opens with "Sample
+policy for testing."
+
+| Collection | What the sample data sets |
+|---|---|
+| `hotels` | Description, 8 facilities, check-in 14:00, check-out 11:00 |
+| `rooms` (5) | Name, description, price (₹1,800–4,500), amenities. Slugs and room counts unchanged |
+| `restaurants` | Description, facilities, cost for two, hours: closed Monday, past midnight on Friday and Saturday |
+| `menucategories`, `menuitems` | Added Desserts and Beverages with 4 dishes, one unavailable |
+| `halls` | Tagline, description, 600 seated / 1000 floating, three spaces that add up to it, 120 parking, 12 guest rooms, facilities |
+| `hallpackages` | Silver, Gold, Premium, Royal; Monsoon Special added as **inactive** |
+| `faqs` | 7 added; 3 hall FAQs reworded to quote no numbers |
+| `settings` (`legal`) | Four policies |
+
+Left as they were, because the owner entered them: names, addresses, phone numbers and emails.
+
+```bash
+cd backend && npm run build
+node ../database/seeders/seed-sample-data.js status E:/7vachan-dev-sample-backup/2027-01-01
+node ../database/seeders/seed-sample-data.js remove E:/7vachan-dev-sample-backup/2027-01-01
+```
+
+- The originals are in that folder's `manifest.json`, outside the repo. Keep it until the
+  sample data is gone.
+- To replace sample data, edit it in the admin panel. `status` then shows it as edited, and
+  `remove` leaves it alone.
+- **Production never has this data.** Real details must be entered in the production admin panel.

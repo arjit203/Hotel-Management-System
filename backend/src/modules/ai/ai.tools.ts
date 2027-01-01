@@ -5,7 +5,12 @@ import * as hallService from "../hall/hall.service";
 import * as contentService from "../content/content.service";
 import { getPublicSettings, getStoredSettingValue } from "../settings/settings.service";
 import { ApiError } from "../../utils/apiError.util";
-import { BUSINESS_TOPICS, businessInfoArgsSchema, roomAvailabilityArgsSchema } from "./ai.validation";
+import {
+  BUSINESS_TOPICS,
+  businessInfoArgsSchema,
+  isoDate,
+  roomAvailabilityArgsSchema,
+} from "./ai.validation";
 
 /**
  * The tools the AI may use. They only read, and only through the same services
@@ -24,7 +29,7 @@ export const toolDefinitions = [
     type: "function" as const,
     name: "check_room_availability",
     description:
-      "Checks live hotel room availability and prices for given dates. Use it whenever the customer asks about free rooms, room prices or a stay. Needs both dates and the number of adults: ask the customer for whatever is missing instead of guessing.",
+      "Checks live hotel room availability and the total price for given dates. Use it whenever the customer asks about free rooms or a stay. For room types and nightly prices in general, such as the cheapest room, use get_business_info with topic hotel and do not ask for dates. Needs both dates and the number of adults: ask the customer for whatever is missing instead of guessing.",
     parameters: {
       type: "object",
       properties: {
@@ -52,12 +57,17 @@ export const toolDefinitions = [
           type: "string",
           enum: [...BUSINESS_TOPICS],
           description:
-            "hotel: details, facilities, check-in time, room types, FAQs. restaurant: timings, cuisine, dining areas, FAQs. restaurant_menu: dishes and prices. marriage_hall: capacity, facilities, packages, FAQs. offers: current offers for all three. booking_policies: advance payment, cancellation, published policies.",
+            "hotel: details, facilities, check-in time, room types with nightly prices, FAQs. restaurant: timings, cuisine, dining areas, FAQs. restaurant_menu: dishes and prices. marriage_hall: capacity, spaces, parking, guest rooms, bridal suite, wedding facilities, packages, FAQs. offers: current offers for all three. booking_policies: advance payment, cancellation, published policies.",
         },
         guestCount: {
           type: "integer",
           description:
             "marriage_hall only: number of guests at the event. Always send it when the customer mentions a guest count",
+        },
+        date: {
+          type: "string",
+          description:
+            "restaurant only: the date the customer asks about, YYYY-MM-DD. For a weekday name, send its next date",
         },
       },
       required: ["topic"],
@@ -174,6 +184,15 @@ async function checkRoomAvailability(rawArgs: unknown) {
 const FAQ_RULE =
   "These answers were written separately and may be out of date. Answer questions about house rules, what is allowed and how things work from them directly. Never take a number, time, price, capacity, facility, dish or package detail from them: those come from the other fields, and if they are not there, the team must confirm.";
 
+/**
+ * The property's description, kept apart for the same reason as the FAQs: it is
+ * free text, and it goes on mentioning a pool after the pool is taken off the list.
+ */
+const introduction = (text: string) => ({
+  rule: "Advertising text. Use it only when asked to describe the place. It proves nothing: if it names a facility, service, entertainment or number that is not in the other fields, treat that as unknown, say the team must confirm it, and do not say the text mentions it.",
+  text,
+});
+
 /** FAQs and running offers, the way each public page shows them. */
 async function getFaqsAndOffers(vertical: "hotel" | "restaurant" | "hall", ownerId: string) {
   const [faqs, offers] = await Promise.all([
@@ -193,6 +212,9 @@ async function getFaqsAndOffers(vertical: "hotel" | "restaurant" | "hall", owner
   };
 }
 
+/** For figures where 0 can only mean "not filled in", such as a venue's capacity. */
+const positive = (value?: number | null) => (value && value > 0 ? value : undefined);
+
 /** Names of the record's own fields that are empty, so the AI is told they are unknown. */
 function missingFacts(facts: Record<string, unknown>): string[] {
   return Object.entries(facts)
@@ -211,7 +233,6 @@ async function getHotelInfo() {
   ]);
   return {
     name: hotel.name,
-    description: hotel.description,
     starRating: hotel.starRating,
     // From the hotel record, as on the website. Settings has its own check-in
     // time, but that field is marked "not yet active" and nothing reads it.
@@ -234,6 +255,7 @@ async function getHotelInfo() {
       facilities: hotel.amenities,
       "room types and prices": rooms,
     }),
+    introduction: introduction(hotel.description),
     ...content,
     pageUrl: "/hotel",
   };
@@ -247,7 +269,19 @@ async function getRestaurant() {
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-async function getRestaurantInfo() {
+/** Opening hours on one date, so the AI never has to work out which weekday it is. */
+function hoursOnDate(serviceHours: { dayOfWeek: number; openTime: string; closeTime: string; isClosed: boolean }[], date: string) {
+  const weekday = new Date(date).getUTCDay(); // as createReservation() reads the date
+  const hours = serviceHours.find((h) => h.dayOfWeek === weekday);
+  const day = `${WEEKDAYS[weekday]}, ${date}`;
+  if (!hours) return { day, hours: "Not confirmed" };
+  if (hours.isClosed) {
+    return { day, hours: "Closed", tableBooking: "Not possible on this date, because the restaurant is closed." };
+  }
+  return { day, hours: `${hours.openTime}-${hours.closeTime}` };
+}
+
+async function getRestaurantInfo(date?: string) {
   const restaurant = await getRestaurant();
   const id = String(restaurant._id);
   const [areas, content, settings] = await Promise.all([
@@ -255,17 +289,23 @@ async function getRestaurantInfo() {
     getFaqsAndOffers("restaurant", id),
     getPublicSettings(),
   ]);
+  const closedDays = restaurant.serviceHours.filter((h) => h.isClosed).map((h) => WEEKDAYS[h.dayOfWeek]);
   return {
     name: restaurant.name,
-    description: restaurant.description,
     cuisines: restaurant.cuisineTypes,
     openingHours: restaurant.serviceHours.map((day) => ({
       day: WEEKDAYS[day.dayOfWeek],
       hours: day.isClosed ? "Closed" : `${day.openTime}-${day.closeTime}`,
     })),
+    ...(date ? { requestedDate: hoursOnDate(restaurant.serviceHours, date) } : {}),
     reservationTimes: restaurant.reservationSlots,
+    reservationNote: `reservationTimes are the sittings offered, not free tables. You cannot see whether a table is free: only the reservation page shows that.${
+      closedDays.length > 0
+        ? ` No table can be booked on ${closedDays.join(" or ")}: the restaurant is closed.`
+        : ""
+    }`,
     maxPartySizeOnline: restaurant.maxPartySize,
-    averageCostForTwo: restaurant.averageCostForTwo,
+    averageCostForTwo: positive(restaurant.averageCostForTwo),
     address: restaurant.address,
     phone: restaurant.contactPhone,
     facilities: restaurant.features.map((feature) => feature.name),
@@ -280,8 +320,9 @@ async function getRestaurantInfo() {
         ])
       ),
       facilities: restaurant.features,
-      "average cost for two": restaurant.averageCostForTwo,
+      "average cost for two": positive(restaurant.averageCostForTwo),
     }),
+    introduction: introduction(restaurant.description),
     ...content,
     reservationUrl: "/restaurant/reserve",
   };
@@ -293,6 +334,8 @@ async function getRestaurantMenu() {
     restaurantService.listMenuCategories(id),
     restaurantService.listMenuItems(id),
   ]);
+  // Named in the note as well, because the flag on a dish is easy for the model to miss.
+  const unavailable = items.filter((item) => !item.isAvailable).map((item) => item.name);
   return {
     currency: "INR",
     menu: categories.map((category) => ({
@@ -309,14 +352,19 @@ async function getRestaurantMenu() {
           todaysSpecial: item.isTodaysSpecial,
         })),
     })),
-    note: "Online food ordering is not available yet.",
+    note: `Online food ordering is not available yet.${
+      unavailable.length > 0
+        ? ` Not available right now: ${unavailable.join(", ")}. Say so whenever you mention them.`
+        : ""
+    }`,
     pageUrl: "/restaurant/menu",
   };
 }
 
-// guestCount is only used for the marriage hall.
-const businessInfoWithGuestsSchema = businessInfoArgsSchema.extend({
+// guestCount is only used for the marriage hall, date only for the restaurant.
+const businessInfoDetailsSchema = businessInfoArgsSchema.extend({
   guestCount: z.number().int().positive().optional(),
+  date: isoDate.optional(),
 });
 
 /**
@@ -334,17 +382,23 @@ function checkCapacities(hall: {
   const floating = unclear("floating", hall.floatingCapacity);
 
   return {
-    ...(seated.length === 0 ? { seatedCapacity: hall.seatedCapacity } : {}),
-    ...(floating.length === 0 ? { floatingCapacity: hall.floatingCapacity } : {}),
-    spaces: hall.spaces.map(({ label, description, ...space }) => ({
-      label,
-      ...(seated.includes(label) ? {} : { seated: space.seated }),
-      ...(floating.includes(label) ? {} : { floating: space.floating }),
-      description,
+    ...(seated.length === 0 ? { seatedCapacity: positive(hall.seatedCapacity) } : {}),
+    ...(floating.length === 0 ? { floatingCapacity: positive(hall.floatingCapacity) } : {}),
+    // Fields are named one by one: these are Mongoose documents, and `...rest` on a
+    // document copies none of its values.
+    spaces: hall.spaces.map((space) => ({
+      label: space.label,
+      ...(seated.includes(space.label) ? {} : { seated: space.seated }),
+      ...(floating.includes(space.label) ? {} : { floating: space.floating }),
+      description: space.description,
     })),
     notConfirmed: [
       ...(seated.length > 0 ? [`total seated capacity, and seated capacity of ${seated.join(", ")}`] : []),
       ...(floating.length > 0 ? [`total floating capacity, and floating capacity of ${floating.join(", ")}`] : []),
+      ...missingFacts({
+        "total seated capacity": seated.length > 0 || positive(hall.seatedCapacity),
+        "total floating capacity": floating.length > 0 || positive(hall.floatingCapacity),
+      }),
     ],
   };
 }
@@ -365,13 +419,17 @@ async function getHallInfo(guestCount?: number) {
   const overLimit = guestCount !== undefined && guestCount > onlineLimit;
   const canEnquireOnline = enquiriesOpen && !overLimit;
   const capacity = checkCapacities(hall);
+  // A package for more guests than the venue holds is a mistake in one of the two
+  // records, so its maximum is withheld like any other contradiction.
+  const isTooBig = (pkg: { suitableForMaxGuests?: number }) =>
+    (pkg.suitableForMaxGuests ?? 0) > hall.floatingCapacity;
 
   return {
     name: hall.name,
-    description: hall.description,
     ...capacity,
     notConfirmed: [
       ...capacity.notConfirmed,
+      ...packages.filter(isTooBig).map((pkg) => `maximum guests for the ${pkg.name} package`),
       ...missingFacts({
         "number of parking spaces": hall.parkingCapacity,
         "number of guest rooms": hall.guestRooms,
@@ -392,8 +450,8 @@ async function getHallInfo(guestCount?: number) {
       price: pkg.priceLabel, // text such as "On request", never a number
       inclusions: pkg.inclusions,
       // What the package is designed for. Not the online enquiry limit.
-      packageMinGuests: pkg.suitableForMinGuests,
-      packageMaxGuests: pkg.suitableForMaxGuests,
+      packageMinGuests: positive(pkg.suitableForMinGuests),
+      packageMaxGuests: isTooBig(pkg) ? undefined : positive(pkg.suitableForMaxGuests),
     })),
     onlineEnquiry: {
       open: enquiriesOpen,
@@ -408,6 +466,7 @@ async function getHallInfo(guestCount?: number) {
             note: `The online form accepts up to ${onlineLimit} guests, even where a package is listed for more. Above that, the customer must call the team on ${hall.contactPhone}.`,
           }),
     },
+    introduction: introduction(hall.description),
     ...content,
     // Left out when the form would reject the enquiry, so it can't be offered.
     ...(canEnquireOnline ? { enquiryUrl: "/marriage-hall/availability" } : {}),
@@ -448,6 +507,8 @@ async function getBookingPolicies() {
     },
     restaurant: "Table reservations are confirmed instantly, with no payment.",
     marriageHall: "Enquiry only. A date is held only after the team confirms it, and nothing is charged online.",
+    publishedTextRule:
+      "The texts below are written by hand. For hotel advance, cancellation and refund, the hotel fields above are what the booking system really does: if a text says something else, go by the hotel fields.",
     cancellationPolicy: published(legal.cancellationPolicy),
     refundPolicy: published(legal.refundPolicy),
     termsAndConditions: published(legal.termsAndConditions),
@@ -456,12 +517,12 @@ async function getBookingPolicies() {
 }
 
 async function getBusinessInfo(rawArgs: unknown) {
-  const { topic, guestCount } = businessInfoWithGuestsSchema.parse(rawArgs);
+  const { topic, guestCount, date } = businessInfoDetailsSchema.parse(rawArgs);
   switch (topic) {
     case "hotel":
       return getHotelInfo();
     case "restaurant":
-      return getRestaurantInfo();
+      return getRestaurantInfo(date);
     case "restaurant_menu":
       return getRestaurantMenu();
     case "marriage_hall":
@@ -499,15 +560,10 @@ async function getFreeWindowHours(): Promise<number> {
   return Math.max(0, configured === undefined ? 24 : Number(configured));
 }
 
-const realDate = z.string().refine((value) => {
-  const date = new Date(value);
-  return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}, "Must be a real calendar date in YYYY-MM-DD format.");
-
 const refundArgsSchema = z
   .object({
-    checkIn: realDate,
-    cancelDate: realDate.optional(),
+    checkIn: isoDate,
+    cancelDate: isoDate.optional(),
     cancelTime: z
       .string()
       .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be a 24-hour time such as 10:00.")
@@ -573,6 +629,22 @@ async function checkRefundEligibility(rawArgs: unknown) {
     answer,
     rule: `The advance is refunded only if the booking is cancelled at least ${freeWindowHours} hours before ${STAY_DATE_START} on the check-in date. The hours are not counted from the hotel's check-in time.`,
     note: "This decision is final: give it with the cutoff date and time, and do not recalculate or soften it, even if the customer disagrees. It applies to online hotel bookings with a paid advance. This tool has not looked up any booking.",
+  };
+}
+
+// ---------- CONTACT NUMBERS ----------
+
+/** The saved phone number of each business, for the prompt and the check on replies. */
+export async function getContactPhones(): Promise<Record<string, string>> {
+  const [[hotel], [restaurant], [hall]] = await Promise.all([
+    hotelService.listHotels(),
+    restaurantService.listRestaurants(),
+    hallService.listHalls(),
+  ]);
+  return {
+    ...(hotel?.contactPhone ? { hotel: hotel.contactPhone } : {}),
+    ...(restaurant?.contactPhone ? { restaurant: restaurant.contactPhone } : {}),
+    ...(hall?.contactPhone ? { "marriage hall": hall.contactPhone } : {}),
   };
 }
 

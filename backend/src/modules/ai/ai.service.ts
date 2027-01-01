@@ -1,7 +1,7 @@
 import { GoogleGenAI, Interactions } from "@google/genai";
 import { ApiError } from "../../utils/apiError.util";
 import { buildSystemPrompt } from "./ai.prompt";
-import { runTool, toolDefinitions } from "./ai.tools";
+import { getContactPhones, runTool, toolDefinitions } from "./ai.tools";
 import { ChatInput } from "./ai.validation";
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
@@ -57,6 +57,27 @@ function describeError(err: unknown): { status?: number; code: string } {
   return { status, code };
 }
 
+/** Last ten digits, so 09993542874 and +91 99935 42874 count as the same number. */
+const phoneKey = (text: string) => text.replace(/\D/g, "").slice(-10);
+
+/**
+ * Swaps any phone number that is not a saved one for the saved one. The model once
+ * made a number up, and a customer would have called a stranger.
+ *
+ * A number the customer typed themselves may be repeated.
+ */
+export function replaceUnknownPhones(reply: string, phones: string[], customerText: string): string {
+  const known = new Set(phones.map(phoneKey));
+  const typed = customerText.replace(/\D/g, "");
+  return reply.replace(/\+?\d[\d\s-]{8,}\d/g, (match) => {
+    const digits = match.replace(/\D/g, "");
+    const isPhone = digits.length >= 10 && digits.length <= 13 && !/\d{4}-\d{2}-\d{2}/.test(match);
+    if (!isPhone || known.has(phoneKey(match)) || typed.includes(phoneKey(match))) return match;
+    console.error("AI reply contained an unknown phone number. Replaced it.");
+    return phones[0] ?? "our front desk";
+  });
+}
+
 /**
  * Sends the conversation to Gemini and returns its reply as plain text.
  *
@@ -73,7 +94,8 @@ export async function chat({ message, history }: ChatInput): Promise<string> {
   // may have cut off.
   const firstUser = history.findIndex((turn) => turn.role === "user");
   const recent = firstUser === -1 ? [] : history.slice(firstUser);
-  const steps: Interactions.Step[] = [...recent, { role: "user" as const, content: message }].map(
+  const turns = [...recent, { role: "user" as const, content: message }];
+  const steps: Interactions.Step[] = turns.map(
     (turn) => ({
       // Gemini's names for the two sides of a conversation.
       type: turn.role === "user" ? ("user_input" as const) : ("model_output" as const),
@@ -81,12 +103,15 @@ export async function chat({ message, history }: ChatInput): Promise<string> {
     })
   );
 
+  // A database problem here must not stop the chat: without numbers the AI gives none.
+  const phones = await getContactPhones().catch(() => ({}));
+
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const interaction = await ai.interactions.create(
         {
           model: process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
-          system_instruction: buildSystemPrompt(),
+          system_instruction: buildSystemPrompt(phones),
           input: steps,
           tools: toolDefinitions,
           generation_config: {
@@ -105,7 +130,10 @@ export async function chat({ message, history }: ChatInput): Promise<string> {
 
       if (calls.length === 0) {
         const reply = interaction.output_text?.trim();
-        if (reply) return reply;
+        if (reply) {
+          const customerText = turns.map((turn) => (turn.role === "user" ? turn.content : "")).join(" ");
+          return replaceUnknownPhones(reply, Object.values(phones), customerText);
+        }
         break;
       }
 

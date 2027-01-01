@@ -4,6 +4,31 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 i] — AI tools verification and temporary sample data (dev only)
+
+### Added
+- `database/seeders/seed-sample-data.js` and `sample-business-data.js`: temporary,
+  **unverified** sample details for the hotel, restaurant, hall, packages, FAQs and policies.
+  `apply`, `status` and `remove`; refuses any database but `7vachan_dev`. See
+  `PROJECT_DOCUMENTATION.md` §14.
+
+### Fixed (AI concierge)
+- **Made-up phone number.** With no tool call the model once invented one. The saved numbers
+  now go into every prompt, and the backend replaces any other number in a reply.
+- **Seated and floating capacity of each hall space never reached the AI** (since 2027-01-01 h).
+- The AI said a table could be booked on a closed day. `get_business_info` takes a `date` for
+  the restaurant, and the backend says whether that day is open.
+- Descriptions are sent apart from the record (`introduction`), like the FAQs. A pool removed
+  from the facilities list was still confirmed because the description mentioned it.
+- Dishes marked unavailable are named as such, so they are not offered.
+- A facility is looked up in the other businesses before the AI says it is unconfirmed.
+- A package larger than the venue, a venue capacity of 0 and a cost for two of 0 count as not
+  confirmed. Published policy text never overrides the real refund rule.
+
+No schema, API, booking, payment, refund or enquiry rule changed.
+
+---
+
 ## [2027-01-01 h] — Admin-managed business information, stage 4: FAQ editing and AI data priority
 
 ### Added
