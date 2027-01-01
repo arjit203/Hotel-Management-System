@@ -3,6 +3,7 @@ import { Room } from "./models/room.model";
 import { RoomAvailability } from "./models/roomAvailability.model";
 import { HotelBooking } from "./models/hotelBooking.model";
 import { ApiError } from "../../utils/apiError.util";
+import { setAndClear } from "../../utils/update.util";
 import {
   CreateHotelInput,
   UpdateHotelInput,
@@ -71,11 +72,17 @@ export async function getHotelById(hotelId: string) {
 export async function createHotel(input: CreateHotelInput) {
   const existing = await Hotel.findOne({ slug: input.slug });
   if (existing) throw new ApiError(409, "A hotel with this slug already exists.");
-  return Hotel.create(input);
+  // No rating given means unrated. Without this the schema default would save 3 stars.
+  return Hotel.create({ ...input, starRating: input.starRating ?? null });
 }
 
 export async function updateHotel(hotelId: string, updates: UpdateHotelInput) {
-  const hotel = await Hotel.findByIdAndUpdate(hotelId, updates, { new: true });
+  const { starRating, ...rest } = updates;
+  const update = setAndClear(rest);
+  // A cleared rating is stored as null. If the field were removed, the schema
+  // default (3) would come back and show a rating nobody gave.
+  if (starRating !== undefined) update.$set.starRating = starRating;
+  const hotel = await Hotel.findByIdAndUpdate(hotelId, update, { new: true });
   if (!hotel) throw new ApiError(404, "Hotel not found.");
   return hotel;
 }

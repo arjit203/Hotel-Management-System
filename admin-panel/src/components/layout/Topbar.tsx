@@ -175,7 +175,7 @@ export default function Topbar({ admin, onOpenMobileNav }: Props) {
         {/* Search */}
         <button
           onClick={() => setPaletteOpen(true)}
-          className="flex h-9 flex-1 items-center gap-2 rounded-md border border-line-strong bg-surface-hover px-3 text-left text-sm text-ink-500 transition-colors hover:bg-white sm:max-w-md"
+          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-strong bg-surface-hover px-3 text-left text-sm text-ink-500 transition-colors hover:bg-white sm:max-w-md"
         >
           <Search size={15} className="shrink-0" />
           <span className="flex-1 truncate">Search bookings, properties, pages…</span>

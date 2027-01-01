@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: "/marriage-hall/contact" },
     title: `Contact — Marriage Hall`,
-    description: `Visit or call ${name}. ${data?.hall.address ?? ""} Arrange a walkthrough of the hall, the lawn and the terrace.`,
+    description: `Visit or call ${name}. ${data?.hall.address ?? ""} Arrange a visit to the venue.`,
   };
 }
 
@@ -32,7 +32,7 @@ export default async function MarriageHallContactPage() {
   if (!data) return <HallEmpty title="Contact" />;
 
   const { hall } = data;
-  const whatsapp = (hall.whatsappNumber || hall.contactPhone).replace(/\D/g, "");
+  const whatsapp = (hall.whatsappNumber || "").replace(/\D/g, "");
 
   return (
     <div className="section bg-cream">
@@ -40,7 +40,7 @@ export default async function MarriageHallContactPage() {
         <PageHeader
           eyebrow="Come and see it"
           title="Visit the venue"
-          lead="A photograph only does so much. Walk the hall, stand on the lawn, and picture where your guests will sit — then decide."
+          lead="A photograph only does so much. Visit the venue, picture where your guests will sit, then decide."
           crumbs={[
             { label: "Marriage Hall", href: "/marriage-hall" },
             { label: "Contact" },
@@ -75,13 +75,12 @@ export default async function MarriageHallContactPage() {
                 </ContactRow>
 
                 <ContactRow icon={<Clock size={17} strokeWidth={1.5} />} label="Venue visits">
-                  Any day, 10am to 7pm. Call ahead and we will keep the hall free so you can see it
-                  empty rather than mid-function.
+                  Call ahead and we will arrange a time for you to see the venue.
                 </ContactRow>
 
-                {typeof hall.parkingCapacity === "number" && (
+                {!!hall.parkingCapacity && (
                   <ContactRow icon={<Car size={17} strokeWidth={1.5} />} label="Parking">
-                    On-site parking for {hall.parkingCapacity} cars, with valet service.
+                    Parking for {hall.parkingCapacity} cars.
                   </ContactRow>
                 )}
               </dl>
@@ -115,7 +114,7 @@ export default async function MarriageHallContactPage() {
                 For a general question. Booking enquiries are better handled through the date check,
                 where you can tell us about the occasion.
               </p>
-              <ContactForm whatsappNumber={whatsapp} />
+              <ContactForm whatsappNumber={whatsapp} email={hall.contactEmail} />
             </Reveal>
           </div>
         </div>

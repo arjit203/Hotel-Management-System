@@ -17,7 +17,7 @@ const DEV_FALLBACK = "http://localhost:3100";
 export const DEFAULT_TITLE = "7 Vachan — Hotel, Restaurant & Banquets";
 export const DEFAULT_TITLE_TEMPLATE = "%s · 7 Vachan";
 export const DEFAULT_DESCRIPTION =
-  "Stay, dine and celebrate on one estate. Rooms, a full-service restaurant and a banquet hall under one roof.";
+  "Book a room, reserve a restaurant table or enquire about the marriage hall at 7 Vachan.";
 
 /** A value is usable as an origin only if it parses as an absolute http(s) URL. */
 function validOrigin(value: string | undefined): string | null {

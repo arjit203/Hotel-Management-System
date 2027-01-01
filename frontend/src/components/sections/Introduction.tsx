@@ -27,11 +27,12 @@ export default function Introduction({
   storyLabel = "Our Story",
   browseLabel = "Browse rooms",
   headline = "A quieter kind of luxury",
-  ratingLabel = `${starRating}-Star Hospitality`,
+  ratingLabel = starRating ? `${starRating}-Star Hospitality` : undefined,
 }: {
   name: string;
   description: string;
-  starRating: number;
+  /** Leave out when there is no rating: no stars are drawn. */
+  starRating?: number | null;
   image?: string;
   /** Routes are vertical-specific, so these are required. */
   storyHref: string;
@@ -58,12 +59,14 @@ export default function Introduction({
           />
 
           <Reveal delay={0.18} distance={18}>
-            <div className="mt-6 flex items-center gap-3">
-              <StarRating rating={starRating} size={15} />
-              <span className="text-xs font-medium uppercase tracking-luxe text-warm-400">
-                {ratingLabel}
-              </span>
-            </div>
+            {starRating ? (
+              <div className="mt-6 flex items-center gap-3">
+                <StarRating rating={starRating} size={15} />
+                <span className="text-xs font-medium uppercase tracking-luxe text-warm-400">
+                  {ratingLabel}
+                </span>
+              </div>
+            ) : null}
 
             <p className="lead mt-6">{description}</p>
 

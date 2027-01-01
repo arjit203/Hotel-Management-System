@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: "Marriage Hall",
       alternates: { canonical: "/marriage-hall" },
-      description: "A banquet hall and open-air lawn for weddings and celebrations.",
+      description: "A venue for weddings and celebrations.",
     };
   }
 
@@ -123,14 +123,14 @@ export default async function MarriageHallPage() {
               label="Floating capacity"
               icon={<Sparkles size={17} strokeWidth={1.5} />}
             />
-            {typeof hall.parkingCapacity === "number" && (
+            {!!hall.parkingCapacity && (
               <StatTile
                 value={hall.parkingCapacity}
                 label="Parking spaces"
                 icon={<Car size={17} strokeWidth={1.5} />}
               />
             )}
-            {typeof hall.guestRooms === "number" && (
+            {!!hall.guestRooms && (
               <StatTile
                 value={hall.guestRooms}
                 label="Guest rooms"
@@ -147,13 +147,14 @@ export default async function MarriageHallPage() {
           <div className="container-luxe">
             <div className="mb-16 max-w-2xl">
               <Reveal>
-                <p className="section-eyebrow">Three spaces</p>
+                <p className="section-eyebrow">
+                  {hall.spaces.length} {hall.spaces.length === 1 ? "space" : "spaces"}
+                </p>
               </Reveal>
               <TextReveal as="h2" text="Choose the setting for each function" className="section-title" />
               <Reveal delay={0.1}>
                 <p className="lead mt-5">
-                  Haldi on the lawn in the morning, the ceremony in the hall, the sangeet on the
-                  terrace. Nobody has to travel between venues.
+                  Each space has its own capacity, so you can match the setting to the function.
                 </p>
               </Reveal>
             </div>
@@ -225,7 +226,7 @@ export default async function MarriageHallPage() {
                 </Reveal>
                 <TextReveal
                   as="h2"
-                  text="Four hundred celebrations, and counting"
+                  text="See the venue"
                   className="section-title !text-cream"
                 />
               </div>
@@ -283,7 +284,7 @@ export default async function MarriageHallPage() {
               <TextReveal as="h2" text="Choose how the room should feel" className="section-title" />
               <Reveal delay={0.1}>
                 <p className="lead mt-5">
-                  Eight styling directions, each with its own palette. Or bring us a photograph and
+                  Each theme has its own palette. Or bring us a photograph and
                   we will build it.
                 </p>
               </Reveal>
@@ -352,7 +353,7 @@ export default async function MarriageHallPage() {
               <Reveal>
                 <p className="section-eyebrow justify-center">Packages</p>
               </Reveal>
-              <TextReveal as="h2" text="Four ways to celebrate" className="section-title" />
+              <TextReveal as="h2" text="Ways to celebrate" className="section-title" />
               <Reveal delay={0.1}>
                 <p className="lead mt-5">
                   Every package is a starting point. We adjust it around your family, your rituals
@@ -382,8 +383,7 @@ export default async function MarriageHallPage() {
                 />
                 <Reveal delay={0.1}>
                   <p className="lead mt-5">
-                    Cooked in our own kitchen by our own chefs — never outsourced. Menus are built
-                    with you, and tasted before you commit.
+                    Tell us what you would like to serve, and our team will plan the menu with you.
                   </p>
                 </Reveal>
 

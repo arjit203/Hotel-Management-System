@@ -35,6 +35,8 @@ export default function Testimonials({
   average: number;
   count: number;
 }) {
+  if (reviews.length === 0 || count === 0) return null;
+
   return (
     <section className="section bg-cream-dark">
       <div className="container-luxe">
@@ -97,15 +99,11 @@ export default function Testimonials({
             Places API key (GOOGLE_MAPS_API_KEY is reserved in .env.example). */}
         <Reveal delay={0.15} className="mt-16">
           <div className="mx-auto flex max-w-xl flex-col items-center gap-1 rounded-luxe border border-ink/[0.07] bg-white px-10 py-9 text-center shadow-luxury">
-            <div aria-hidden="true" className="mb-2 flex items-center justify-center gap-1">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Star key={i} size={15} className="fill-gold text-gold" />
-              ))}
-            </div>
-            <p className="price text-4xl">{average > 0 ? average.toFixed(1) : "—"}</p>
+            <StarRating rating={average} size={15} className="mb-2" />
+            <p className="price text-4xl">{average.toFixed(1)}</p>
             <p className="text-xs font-medium uppercase tracking-luxe text-warm-400">Out of 5</p>
             <p className="mt-3 text-xs font-light text-warm-500">
-              Based on {count} Google &amp; on-site {count === 1 ? "review" : "reviews"}
+              Based on {count} {count === 1 ? "review" : "reviews"}
             </p>
           </div>
         </Reveal>

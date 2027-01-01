@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: "/marriage-hall/gallery" },
     title: `Gallery — Marriage Hall`,
-    description: `Weddings, receptions, engagements, haldi, mehendi and sangeet photographed at ${name}. See the venue dressed for every kind of celebration.`,
+    description: `Photographs of ${name}. Filter by occasion to see the venue the way you plan to use it.`,
     openGraph: {
       ...(await ogDefaults()),
       title: `Gallery — ${name}`,
@@ -46,7 +46,7 @@ export default async function MarriageHallGalleryPage() {
         <PageHeader
           eyebrow="The portfolio"
           title="Every kind of celebration"
-          lead={`Weddings, receptions, engagements and every function in between — photographed at ${hall.name}. Filter by occasion to see the room the way you are planning to use it.`}
+          lead={`Photographs of ${hall.name}. Filter by occasion to see the room the way you are planning to use it.`}
           crumbs={[
             { label: "Marriage Hall", href: "/marriage-hall" },
             { label: "Gallery" },

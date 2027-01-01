@@ -10,7 +10,7 @@ export default async function HotelSchema({
     description: string;
     address: string;
     contactPhone: string;
-    starRating: number;
+    starRating: number | null;
   };
   image?: string;
   reviewSummary?: { average: number; count: number };
@@ -29,7 +29,7 @@ export default async function HotelSchema({
   };
 
   // A star rating of 0 means "not classified", not "zero stars" — omit it.
-  if (hotel.starRating > 0) {
+  if (hotel.starRating) {
     jsonLd.starRating = { "@type": "Rating", ratingValue: hotel.starRating };
   }
 

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import StarRating from "@/components/StarRating";
 import { getTheHotel } from "@/lib/hotel";
+import { getSettings, str } from "@/lib/settings";
 import Hero from "@/components/sections/Hero";
 import FeaturedRooms from "@/modules/hotel/components/home/FeaturedRooms";
 import ValueProps, { HOTEL_VALUE_POINTS } from "@/components/sections/ValueProps";
@@ -81,6 +82,9 @@ export default async function HotelPage() {
 
   const { hotel, rooms, gallery, offers, reviews, reviewSummary } = data;
 
+  // From Settings → Contact. Blank until an admin fills it in, and then not shown.
+  const receptionHours = str(await getSettings(), "contact", "openingHours");
+
   // Hero backdrops: curated gallery photography first, room images as backfill.
   // De-duplicated so a repeated URL can't produce a "stuck" crossfade.
   const heroImages = Array.from(
@@ -131,9 +135,11 @@ export default async function HotelPage() {
               delay={0.05}
             />
             <Reveal delay={0.15}>
-              <div className="mt-6 flex justify-center">
-                <StarRating rating={hotel.starRating} size={17} />
-              </div>
+              {hotel.starRating ? (
+                <div className="mt-6 flex justify-center">
+                  <StarRating rating={hotel.starRating} size={17} />
+                </div>
+              ) : null}
               <p className="lead mx-auto mt-6 max-w-prose">{hotel.description}</p>
               <p className="mx-auto mt-6 max-w-2xl text-center text-xs uppercase leading-relaxed tracking-luxe text-warm-500">
                 <MapPin size={13} className="-mt-0.5 mr-2 inline-block text-gold" />
@@ -143,7 +149,7 @@ export default async function HotelPage() {
           </div>
 
           {/* Counted stat tiles — the numbers animate once in view. */}
-          <Stagger className="mt-16 grid grid-cols-2 gap-x-6 gap-y-10 sm:mt-20 lg:grid-cols-4">
+          <Stagger className="mt-16 flex flex-wrap justify-center gap-y-10 sm:mt-20 [&>*]:w-1/2 [&>*]:px-3 lg:[&>*]:w-1/4">
             <StatTile
               value={rooms.length}
               label="Room types"
@@ -154,22 +160,18 @@ export default async function HotelPage() {
               label="Amenities"
               icon={<Sparkles size={17} strokeWidth={1.5} />}
             />
-            <StatTile
-              value={hotel.starRating}
-              label="Star rating"
-              icon={<Star size={17} strokeWidth={1.5} />}
-            />
-            {reviewSummary.count > 0 ? (
+            {hotel.starRating ? (
+              <StatTile
+                value={hotel.starRating}
+                label="Star rating"
+                icon={<Star size={17} strokeWidth={1.5} />}
+              />
+            ) : null}
+            {reviewSummary.count > 0 && (
               <StatTile
                 value={reviewSummary.count}
                 label={reviewSummary.count === 1 ? "Guest review" : "Guest reviews"}
                 icon={<MessageSquareQuote size={17} strokeWidth={1.5} />}
-              />
-            ) : (
-              <StatTile
-                value={24}
-                label="Hours reception"
-                icon={<Clock size={17} strokeWidth={1.5} />}
               />
             )}
           </Stagger>
@@ -198,14 +200,13 @@ export default async function HotelPage() {
                   Arrive as a guest, leave as a regular
                 </h2>
                 <p className="lead mt-5">
-                  Every room is prepared the same way whether you are staying one night or a
-                  fortnight — pressed linen, quiet air conditioning, and a team that notices what
-                  you asked for last time.
+                  Every room is prepared with the same care, whether you are staying one night or a
+                  fortnight.
                 </p>
 
                 <dl className="mt-9 grid grid-cols-2 gap-x-8 gap-y-6">
-                  <Detail label="Check-in" value={hotel.checkInTime || "2:00 PM"} />
-                  <Detail label="Check-out" value={hotel.checkOutTime || "11:00 AM"} />
+                  {hotel.checkInTime && <Detail label="Check-in" value={hotel.checkInTime} />}
+                  {hotel.checkOutTime && <Detail label="Check-out" value={hotel.checkOutTime} />}
                   {lowestRate > 0 && (
                     <Detail
                       label="Rooms from"
@@ -213,7 +214,7 @@ export default async function HotelPage() {
                       hint="per night"
                     />
                   )}
-                  <Detail label="Reception" value="Open 24 hours" />
+                  {receptionHours && <Detail label="Reception" value={receptionHours} />}
                 </dl>
 
                 <div className="mt-10 flex flex-wrap gap-4">
@@ -253,8 +254,7 @@ export default async function HotelPage() {
             <Reveal>
               <p className="section-eyebrow justify-center !text-gold-light">Rest well</p>
               <p className="mx-auto max-w-2xl font-display text-[1.625rem] font-light leading-snug text-cream sm:text-[2.25rem]">
-                The quietest rooms in Satna, and the only ones where breakfast waits for you
-                rather than the other way round.
+                A place to slow down, for one night or for many.
               </p>
             </Reveal>
           </div>
@@ -302,7 +302,7 @@ export default async function HotelPage() {
       {/* ══ Practical details ══ */}
       <section className="section-tight container-luxe">
         <Reveal>
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-luxe border border-ink/[0.07] bg-ink/[0.06] sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-luxe border border-ink/[0.07] bg-ink/[0.06] sm:auto-cols-fr sm:grid-flow-col">
             <a
               href={`tel:${hotel.contactPhone.replace(/\s/g, "")}`}
               className="group flex flex-col items-center gap-2 bg-white px-6 py-8 text-center transition-colors duration-500 hover:bg-cream"
@@ -323,11 +323,13 @@ export default async function HotelPage() {
                 {hotel.contactEmail}
               </span>
             </a>
-            <div className="flex flex-col items-center gap-2 bg-white px-6 py-8 text-center">
-              <Clock size={16} strokeWidth={1.5} className="text-gold" />
-              <span className="text-xs font-medium uppercase tracking-luxe text-warm-400">Reception</span>
-              <span className="text-sm font-light text-ink">Open 24 hours</span>
-            </div>
+            {receptionHours && (
+              <div className="flex flex-col items-center gap-2 bg-white px-6 py-8 text-center">
+                <Clock size={16} strokeWidth={1.5} className="text-gold" />
+                <span className="text-xs font-medium uppercase tracking-luxe text-warm-400">Reception</span>
+                <span className="text-sm font-light text-ink">{receptionHours}</span>
+              </div>
+            )}
           </div>
         </Reveal>
       </section>

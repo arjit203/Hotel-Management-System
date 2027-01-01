@@ -66,7 +66,7 @@ const STATUS_COPY: Record<
   pending: {
     label: "Received",
     headline: "We have your enquiry",
-    body: "One of our event managers will call you within one working day. Your date is not held yet — we hold it only once we've spoken and agreed the arrangements.",
+    body: "Our team will call you to talk it through. Your date is not held yet — we hold it only once we've spoken and agreed the arrangements.",
     tone: "pending",
   },
   reviewing: {

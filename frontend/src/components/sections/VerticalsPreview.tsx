@@ -45,8 +45,7 @@ export default function VerticalsPreview({ cards }: { cards: VerticalCard[] }) {
           />
           <Reveal delay={0.2}>
             <p className="lead mt-5 !text-cream/70">
-              A hotel to stay in, a kitchen to eat at and a banquet hall to celebrate in — all on
-              the same grounds, run by the same family.
+              A hotel to stay in, a restaurant to eat at and a marriage hall to celebrate in.
             </p>
           </Reveal>
         </div>

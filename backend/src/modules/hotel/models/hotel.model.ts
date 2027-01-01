@@ -10,7 +10,7 @@ export interface IHotel extends Document {
   name: string;
   slug: string;
   description: string;
-  starRating: number;
+  starRating: number | null; // null = unrated
   checkInTime: string; // e.g. "14:00"
   checkOutTime: string; // e.g. "11:00"
   address: string;

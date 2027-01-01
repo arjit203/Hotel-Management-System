@@ -1045,3 +1045,29 @@ node ../database/seeders/seed-sample-data.js remove E:/7vachan-dev-sample-backup
 - To replace sample data, edit it in the admin panel. `status` then shows it as edited, and
   `remove` leaves it alone.
 - **Production never has this data.** Real details must be entered in the production admin panel.
+
+---
+
+## 15. Where website facts come from
+
+Facts about the business are never written into the website code. Each one comes from a saved
+record, and is hidden when the record is empty.
+
+| On the website | Edit it in the admin panel |
+|---|---|
+| Star rating, check-in and check-out, hotel facilities | Hotel → Edit property, Facilities |
+| Reception hours | Settings → Contact → Reception hours |
+| Cuisines, opening hours, restaurant facilities, cost for two | Restaurant |
+| Hall capacity, spaces, parking, guest rooms, packages | Marriage Hall |
+| Catering and decoration names in search descriptions | Marriage Hall showcase entries |
+| Ratings (stars, "x from n reviews", Google data) | Approved reviews only |
+| WhatsApp buttons | The restaurant's or hall's own number. Hotel: Settings → Contact. The restaurant falls back to that number, then to `NEXT_PUBLIC_WHATSAPP_NUMBER` |
+| "Why 7 Vachan" points | Settings → Homepage. **Saved text there wins over the new defaults** |
+
+**Empty, null, zero and missing.** In an admin `PUT`, `null` clears a field, a field left out is
+not touched, and `0` is kept as 0. An empty text is refused for numbers and WhatsApp. Cleared
+fields are removed from the record (`utils/update.util.ts`), except the star rating, which is
+stored as `null`: the schema default is 3, and removing the field would bring that back.
+
+Text that stays in the code is brand wording ("One address, three worlds") and descriptions of
+what the site itself does ("no payment needed to reserve a table").

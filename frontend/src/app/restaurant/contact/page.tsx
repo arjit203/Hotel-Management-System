@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { CalendarCheck, Mail, MapPin, MessageCircle, Phone, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { getTheRestaurant } from "@/lib/restaurant";
+import { getSettings, str } from "@/lib/settings";
 import MapPlaceholder from "@/components/MapPlaceholder";
 import ContactForm from "@/components/ContactForm";
 import PageHeader from "@/components/PageHeader";
@@ -11,7 +12,7 @@ import TimingsTable from "@/modules/restaurant/components/TimingsTable";
 
 export const metadata: Metadata = {
   title: "Contact The Restaurant",
-  description: "Reach 7 Vachan's restaurant — phone, email, WhatsApp, hours and location.",
+  description: "Reach 7 Vachan's restaurant — phone, email, hours and location.",
   alternates: { canonical: "/restaurant/contact" },
 };
 
@@ -30,12 +31,13 @@ export default async function RestaurantContactPage() {
   }
 
   const { restaurant } = data;
-  // Prefer the restaurant's own WhatsApp number, falling back to the site-wide
-  // one, then to its phone line — so the CTA is never a dead link.
+  // The restaurant's own WhatsApp number, then the site-wide one. Never its phone
+  // line: that may not be on WhatsApp. With neither saved, the button is hidden.
   const whatsappNumber = (
     restaurant.whatsappNumber ||
+    str(await getSettings(), "contact", "whatsapp") ||
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
-    restaurant.contactPhone
+    ""
   ).replace(/\D/g, "");
 
   return (
@@ -88,16 +90,18 @@ export default async function RestaurantContactPage() {
               </ul>
 
               <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                    `Hi ${restaurant.name}, I'd like to enquire about a table.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-outline group"
-                >
-                  <MessageCircle size={15} /> WhatsApp Us
-                </a>
+                {whatsappNumber && (
+                  <a
+                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                      `Hi ${restaurant.name}, I'd like to enquire about a table.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-outline group"
+                  >
+                    <MessageCircle size={15} /> WhatsApp Us
+                  </a>
+                )}
                 <Link href="/restaurant/reserve" className="btn-primary group">
                   <CalendarCheck size={15} /> Reserve A Table
                 </Link>
@@ -111,9 +115,9 @@ export default async function RestaurantContactPage() {
 
           <div className="lg:col-span-7">
             <Reveal direction="left" delay={0.1}>
-              {/* Shared ContactForm — still WhatsApp-based, since no contact
+              {/* Shared ContactForm — opens WhatsApp or email, since no contact
                   endpoint exists for either vertical. */}
-              <ContactForm whatsappNumber={whatsappNumber} />
+              <ContactForm whatsappNumber={whatsappNumber} email={restaurant.contactEmail} />
             </Reveal>
           </div>
         </div>

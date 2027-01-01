@@ -23,6 +23,13 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Sections that slide in from the right start off-screen; without this a phone
+     page is a few pixels too wide. `clip`, not `hidden`, so sticky still works. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     color: #14120f;
     background: #faf7f2;

@@ -63,6 +63,14 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** "Facilities include A, B and C." from saved records, or "" when none are saved. */
+function listed(lead: string, items: { name: string }[] = []): string {
+  const names = items.slice(0, 3).map((item) => item.name);
+  if (names.length === 0) return "";
+  const last = names.pop();
+  return `${lead} ${names.length > 0 ? `${names.join(", ")} and ${last}` : last}.`;
+}
+
 export default async function HomePage() {
   // All three fetches are memoised by `cache()` and independent, so running
   // them together costs one round-trip set rather than three sequential ones.
@@ -223,8 +231,9 @@ export default async function HomePage() {
       icon: "hotel",
       label: "Stay",
       title: "The Hotel",
-      description:
-        "Rooms and suites for a night, a week or a wedding party — with breakfast, a pool and a team that remembers your name.",
+      description: ["Rooms for a night, a week or a wedding party.", listed("Facilities include", hotel.amenities)]
+        .filter(Boolean)
+        .join(" "),
       href: "/hotel/rooms",
       ctaLabel: "Explore rooms",
       image: rooms[0]?.images?.[0] || gallery[0]?.imageUrl,
@@ -236,8 +245,12 @@ export default async function HomePage() {
       icon: "restaurant",
       label: "Dine",
       title: restaurantData.restaurant.name,
-      description:
-        "North Indian and Awadhi cooking from a live tandoor, with a short seasonal menu that follows the morning market.",
+      description: [
+        listed("Serving", restaurantData.restaurant.cuisineTypes.map((name) => ({ name }))),
+        "See the menu and reserve a table online.",
+      ]
+        .filter(Boolean)
+        .join(" "),
       href: "/restaurant/menu",
       ctaLabel: "See the menu",
       image:
@@ -251,8 +264,14 @@ export default async function HomePage() {
       icon: "hall",
       label: "Celebrate",
       title: hallData.hall.name,
-      description:
-        "A pillarless banquet hall and open-air lawn for up to 1,200 guests, with decoration and catering handled in-house.",
+      description: [
+        hallData.hall.floatingCapacity > 0
+          ? `For up to ${hallData.hall.floatingCapacity.toLocaleString("en-IN")} guests.`
+          : "For weddings and celebrations.",
+        listed("Spaces:", hallData.hall.spaces.map((space) => ({ name: space.label }))),
+      ]
+        .filter(Boolean)
+        .join(" "),
       href: "/marriage-hall",
       ctaLabel: "Check your date",
       image: hallData.hall.heroImages?.[0] || hallData.gallery?.[0]?.imageUrl,

@@ -18,18 +18,18 @@ import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 export const HOTEL_VALUE_POINTS = [
   {
     icon: Sparkles,
-    title: "Premium Comfort",
-    desc: "Every room is curated with elegant interiors and premium amenities for a truly restful stay.",
+    title: "Know Your Room",
+    desc: "Every room page lists its own amenities, photographs, price and how many it sleeps.",
   },
   {
     icon: ShieldCheck,
-    title: "Safe & Secure",
-    desc: "24/7 security, hygienic housekeeping, and verified staff ensure your complete peace of mind.",
+    title: "Secure Payment",
+    desc: "Online payments are processed by Razorpay and verified before a booking is confirmed.",
   },
   {
     icon: Clock,
-    title: "Round-the-Clock Service",
-    desc: "Our concierge and support teams are available at any hour to make your stay effortless.",
+    title: "Live Availability",
+    desc: "See which rooms are free for your dates, and book without waiting for a call back.",
   },
   {
     icon: HeartHandshake,
@@ -44,29 +44,29 @@ export const HOTEL_VALUE_POINTS = [
  * promises there ("every room is curated…") speaks for one third of the
  * business while ignoring the restaurant and the banquet hall entirely.
  *
- * These four say something true of all three, and each nods at a different
- * vertical so the reader understands the estate's shape from this band alone.
+ * Both lists describe only what the website does. Facilities and staffing are
+ * facts about the business, so they come from the admin panel, never from here.
  */
 export const ESTATE_VALUE_POINTS = [
   {
     icon: MapPin,
-    title: "Everything On One Estate",
-    desc: "Stay, dine and celebrate without anyone leaving the grounds — the wedding party sleeps upstairs from the hall.",
+    title: "Stay, Dine, Celebrate",
+    desc: "A hotel, a restaurant and a marriage hall, all in one place online.",
   },
   {
     icon: ChefHat,
-    title: "One Kitchen, Every Table",
-    desc: "The same chefs cook your room-service breakfast, your table at the restaurant and your wedding banquet. Never outsourced.",
+    title: "Menu And Tables Online",
+    desc: "Read the full menu and reserve a table online, with nothing to pay in advance.",
   },
   {
     icon: HeartHandshake,
-    title: "One Team, Start To Finish",
-    desc: "A single manager owns your booking — the room, the dinner, the function — so nothing is explained twice.",
+    title: "We Call You Back",
+    desc: "Send a marriage hall enquiry and our team will call you to talk it through.",
   },
   {
     icon: Clock,
-    title: "Round-the-Clock Service",
-    desc: "Reception never closes, and someone senior is always on the property. At 2am as much as at 2pm.",
+    title: "Live Room Availability",
+    desc: "See which rooms are free for your dates, and what they cost, before you book.",
   },
 ];
 

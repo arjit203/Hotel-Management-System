@@ -196,10 +196,10 @@ export const CATEGORY_SPECS: CategorySpec[] = [
         fields: [
           { key: "phonePrimary", label: "Primary phone", type: "text" },
           { key: "phoneSecondary", inactive: true, label: "Secondary phone", type: "text" },
-          { key: "whatsapp", inactive: true, label: "WhatsApp number", type: "text" },
+          { key: "whatsapp", label: "WhatsApp number", type: "text", hint: "Used on the hotel contact page, and by the restaurant when it has no number of its own." },
           { key: "email", label: "General email", type: "text" },
           { key: "reservationsEmail", inactive: true, label: "Reservations email", type: "text" },
-          { key: "openingHours", inactive: true, label: "Opening hours", type: "text", placeholder: "Reception open 24 hours" },
+          { key: "openingHours", label: "Reception hours", type: "text", placeholder: "Open 24 hours", hint: "Shown as Reception on the hotel pages. Left blank, nothing is shown." },
         ],
       },
       {

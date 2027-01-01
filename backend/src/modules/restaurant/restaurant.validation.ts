@@ -54,7 +54,13 @@ export const createRestaurantSchema = z.object({
   metaDescription: z.string().optional(),
 });
 
-export const updateRestaurantSchema = createRestaurantSchema.partial();
+// `null` clears an optional field. Required fields cannot be cleared.
+export const updateRestaurantSchema = createRestaurantSchema.partial().extend({
+  whatsappNumber: createRestaurantSchema.shape.whatsappNumber.nullable(),
+  averageCostForTwo: createRestaurantSchema.shape.averageCostForTwo.nullable(),
+  metaTitle: createRestaurantSchema.shape.metaTitle.nullable(),
+  metaDescription: createRestaurantSchema.shape.metaDescription.nullable(),
+});
 
 // ---------- MENU CATEGORY (admin) ----------
 export const createMenuCategorySchema = z.object({

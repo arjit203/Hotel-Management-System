@@ -6,6 +6,7 @@ import { DiningArea } from "./models/diningArea.model";
 import { TableAvailability } from "./models/tableAvailability.model";
 import { TableReservation } from "./models/tableReservation.model";
 import { ApiError } from "../../utils/apiError.util";
+import { setAndClear } from "../../utils/update.util";
 import {
   CreateRestaurantInput,
   UpdateRestaurantInput,
@@ -64,7 +65,7 @@ export async function updateRestaurant(id: string, updates: UpdateRestaurantInpu
     const clash = await Restaurant.findOne({ slug: updates.slug, _id: { $ne: id } });
     if (clash) throw new ApiError(409, "A restaurant with that slug already exists.");
   }
-  const restaurant = await Restaurant.findByIdAndUpdate(id, updates, { new: true });
+  const restaurant = await Restaurant.findByIdAndUpdate(id, setAndClear(updates), { new: true });
   if (!restaurant) throw new ApiError(404, "Restaurant not found.");
   return restaurant;
 }

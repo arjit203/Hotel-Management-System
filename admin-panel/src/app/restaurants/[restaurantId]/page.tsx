@@ -37,6 +37,7 @@ import MenuCategoriesPanel, { MenuCategory } from "@/components/restaurant/MenuC
 import MenuItemsPanel, { MenuItem } from "@/components/restaurant/MenuItemsPanel";
 import DiningAreasPanel, { DiningArea } from "@/components/restaurant/DiningAreasPanel";
 import OpeningHoursPanel, { ServiceHours } from "@/components/restaurant/OpeningHoursPanel";
+import { clearable } from "@/lib/clearable";
 import { adminApi, formatApiError, publicGet, uploadRestaurantImage } from "@/lib/api";
 import { useBusiness } from "@/lib/businessContext";
 import { currency, timeSlotLabel } from "@/lib/format";
@@ -208,9 +209,7 @@ export default function ManageRestaurantPage() {
         ? String(restaurant.reservationDurationMinutes)
         : "",
       maxPartySize: restaurant.maxPartySize ? String(restaurant.maxPartySize) : "",
-      averageCostForTwo: restaurant.averageCostForTwo
-        ? String(restaurant.averageCostForTwo)
-        : "",
+      averageCostForTwo: restaurant.averageCostForTwo?.toString() ?? "",
       metaTitle: restaurant.metaTitle || "",
       metaDescription: restaurant.metaDescription || "",
     });
@@ -243,16 +242,16 @@ export default function ManageRestaurantPage() {
       address: form.address,
       contactPhone: form.contactPhone,
       contactEmail: form.contactEmail,
-      whatsappNumber: form.whatsappNumber || undefined,
+      whatsappNumber: clearable(form.whatsappNumber, restaurant?.whatsappNumber),
       cuisineTypes: toList(form.cuisineTypes),
       reservationSlots: slots,
       reservationDurationMinutes: form.reservationDurationMinutes
         ? Number(form.reservationDurationMinutes)
         : undefined,
       maxPartySize: form.maxPartySize ? Number(form.maxPartySize) : undefined,
-      averageCostForTwo: form.averageCostForTwo ? Number(form.averageCostForTwo) : undefined,
-      metaTitle: form.metaTitle || undefined,
-      metaDescription: form.metaDescription || undefined,
+      averageCostForTwo: clearable(form.averageCostForTwo, restaurant?.averageCostForTwo, Number),
+      metaTitle: clearable(form.metaTitle, restaurant?.metaTitle),
+      metaDescription: clearable(form.metaDescription, restaurant?.metaDescription),
     });
     setSaving(false);
 

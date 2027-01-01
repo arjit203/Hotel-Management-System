@@ -55,8 +55,7 @@ export default async function ReservePage({
   // Pre-select the area passed via ?area=<id> (e.g. from a DiningAreaCard).
   const preselected = diningAreas.find((a) => a._id === searchParams.area)?._id;
 
-  const whatsapp = restaurant.whatsappNumber || restaurant.contactPhone;
-  const whatsappHref = `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
+  const whatsappHref = restaurant.whatsappNumber && `https://wa.me/${restaurant.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
     `Hi ${restaurant.name}, I'd like to enquire about a table reservation.`
   )}`;
 
@@ -104,18 +103,20 @@ export default async function ReservePage({
             {/* WhatsApp reservation CTA — for parties over the online limit, or
                 anyone who'd simply rather message. */}
             <div className="mt-8 rounded-luxe border border-ink/[0.07] bg-white p-6">
-              <p className="text-xs uppercase tracking-luxe text-warm-500">Rather message us?</p>
+              <p className="text-xs uppercase tracking-luxe text-warm-500">Rather talk to us?</p>
               <p className="body-muted mt-2">
-                Large parties, unusual timings or a question first — WhatsApp is often quickest.
+                For large parties, unusual timings or a question first, get in touch.
               </p>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-outline group mt-5 w-full"
-              >
-                <MessageCircle size={15} /> Reserve On WhatsApp
-              </a>
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-outline group mt-5 w-full"
+                >
+                  <MessageCircle size={15} /> Reserve On WhatsApp
+                </a>
+              )}
               <a
                 href={`tel:${restaurant.contactPhone}`}
                 className="mt-4 block text-center font-display text-xl text-ink transition-colors hover:text-gold"

@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       r?.metaDescription ||
       r?.description?.slice(0, 155) ||
-      "Dine at 7 Vachan — seasonal menus, private dining, and instant table reservation.",
+      "See the menu and reserve a table at 7 Vachan.",
     alternates: { canonical: "/restaurant" },
     openGraph: {
       ...(await ogDefaults()),
@@ -81,8 +81,8 @@ export default async function RestaurantPage() {
         eyebrow="Dining at 7 Vachan"
         tagline={
           restaurant.cuisineTypes.length
-            ? `${restaurant.cuisineTypes.join(" · ")} — cooked to order, served without hurry.`
-            : "Cooked to order, served without hurry."
+            ? restaurant.cuisineTypes.join(" · ")
+            : "See the menu and reserve a table online."
         }
         primaryCta={{ label: "Reserve A Table", href: "/restaurant/reserve" }}
         secondaryCta={{ label: "View Menu", href: "/restaurant/menu" }}
@@ -97,7 +97,7 @@ export default async function RestaurantPage() {
               {
                 icon: UtensilsCrossed,
                 label: "Cuisine",
-                value: restaurant.cuisineTypes.join(", ") || "Multi-cuisine",
+                value: restaurant.cuisineTypes.join(", ") || "See the menu",
               },
               { icon: Phone, label: "Reservations", value: restaurant.contactPhone },
             ].map((item) => (
@@ -116,17 +116,15 @@ export default async function RestaurantPage() {
       <Introduction
         name={restaurant.name}
         description={restaurant.description}
-        starRating={reviewSummary.average || 5}
+        starRating={reviewSummary.count > 0 ? reviewSummary.average : undefined}
         image={introImage}
         headline="A table worth lingering at"
         ratingLabel={
-          reviewSummary.count > 0
-            ? `${reviewSummary.average} from ${reviewSummary.count} reviews`
-            : "Newly opened"
+          `${reviewSummary.average.toFixed(1)} from ${reviewSummary.count} ${reviewSummary.count === 1 ? "review" : "reviews"}`
         }
         storyHref="/restaurant/dining"
         browseHref="/restaurant/menu"
-        storyLabel="Private Dining"
+        storyLabel="Dining Spaces"
         browseLabel="Browse the menu"
       />
 

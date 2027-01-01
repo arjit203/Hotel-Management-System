@@ -1,5 +1,5 @@
 /**
- * Admin content routes: FAQ editing, package activation, clearing hall fields, roles.
+ * Admin content routes: FAQ editing, package activation, clearing optional fields, roles.
  *
  * Requests go over HTTP through the real routers, JWT check, role check and Zod
  * schemas. Only the database models are mocked.
@@ -16,6 +16,8 @@ import { errorHandler } from "../src/middlewares/error.middleware";
 import { Admin } from "../src/modules/auth/models/admin.model";
 import { Faq } from "../src/modules/content/models/faq.model";
 import { Hall } from "../src/modules/hall/models/hall.model";
+import { Hotel } from "../src/modules/hotel/models/hotel.model";
+import { Restaurant } from "../src/modules/restaurant/models/restaurant.model";
 import { HallPackage } from "../src/modules/hall/models/hallPackage.model";
 import { signJwt } from "../src/utils/token.util";
 
@@ -218,6 +220,71 @@ describe("clearing hall fields", () => {
 
   test("other managers are refused", async () => {
     expect((await put({ guestRooms: null }, "hotel_manager")).status).toBe(403);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearing hotel fields", () => {
+  const put = (body: unknown, role = "hotel_manager") => call(role, "PUT", `/hotels/${ID}`, body);
+  let update: jest.SpyInstance;
+  beforeEach(() => {
+    update = jest.spyOn(Hotel, "findByIdAndUpdate").mockResolvedValue({ _id: ID } as never);
+  });
+
+  test("null removes SEO text, and the other fields are untouched", async () => {
+    expect((await put({ metaTitle: null, name: "Hotel" })).status).toBe(200);
+    expect(update).toHaveBeenCalledWith(ID, { $set: { name: "Hotel" }, $unset: { metaTitle: 1 } }, { new: true });
+  });
+
+  test("a cleared star rating is stored as null, so the schema default cannot return", async () => {
+    expect((await put({ starRating: null })).status).toBe(200);
+    expect(update).toHaveBeenCalledWith(ID, { $set: { starRating: null } }, { new: true });
+    expect(Hotel.hydrate({ _id: ID, starRating: null }).starRating).toBeNull();
+    expect(Hotel.hydrate({ _id: ID }).starRating).toBe(3); // why it is not simply removed
+  });
+
+  test.each([[{ starRating: 0 }], [{ starRating: 6 }], [{ starRating: "" }], [{ contactPhone: null }], [{ checkInTime: null }]])(
+    "rejects %j",
+    async (body) => {
+      expect((await put(body)).status).toBe(400);
+      expect(update).not.toHaveBeenCalled();
+    }
+  );
+
+  test("other managers are refused", async () => {
+    expect((await put({ starRating: null }, "restaurant_manager")).status).toBe(403);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearing restaurant fields", () => {
+  const put = (body: unknown, role = "restaurant_manager") => call(role, "PUT", `/restaurants/${ID}`, body);
+  let update: jest.SpyInstance;
+  beforeEach(() => {
+    update = jest.spyOn(Restaurant, "findByIdAndUpdate").mockResolvedValue({ _id: ID } as never);
+  });
+
+  test("null removes the field, 0 is kept, a missing field is untouched", async () => {
+    expect((await put({ whatsappNumber: null, metaDescription: null, averageCostForTwo: 0 })).status).toBe(200);
+    expect(update).toHaveBeenCalledWith(
+      ID,
+      { $set: { averageCostForTwo: 0 }, $unset: { whatsappNumber: 1, metaDescription: 1 } },
+      { new: true }
+    );
+    expect((await put({ averageCostForTwo: null })).status).toBe(200);
+    expect(update).toHaveBeenLastCalledWith(ID, { $set: {}, $unset: { averageCostForTwo: 1 } }, { new: true });
+  });
+
+  test.each([[{ whatsappNumber: "" }], [{ averageCostForTwo: -1 }], [{ name: null }], [{ maxPartySize: null }]])(
+    "rejects %j",
+    async (body) => {
+      expect((await put(body)).status).toBe(400);
+      expect(update).not.toHaveBeenCalled();
+    }
+  );
+
+  test("other managers are refused", async () => {
+    expect((await put({ whatsappNumber: null }, "hotel_manager")).status).toBe(403);
     expect(update).not.toHaveBeenCalled();
   });
 });

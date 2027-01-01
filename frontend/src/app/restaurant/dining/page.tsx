@@ -12,9 +12,9 @@ import { UtensilsCrossed } from "lucide-react";
 import PropertyUnavailable from "@/components/PropertyUnavailable";
 
 export const metadata: Metadata = {
-  title: "Private & Family Dining",
+  title: "Dining Spaces",
   description:
-    "Private dining rooms, family seating and outdoor tables at 7 Vachan — with capacities, features and opening hours.",
+    "The dining areas at 7 Vachan, with capacities, features and opening hours.",
   alternates: { canonical: "/restaurant/dining" },
 };
 
@@ -45,8 +45,8 @@ export default async function DiningPage() {
       <div className="container-luxe pb-24 pt-16 sm:pt-20">
         <PageHeader
           eyebrow="Where You'll Sit"
-          title="Private & family dining"
-          lead="Enclosed rooms for occasions that deserve their own space, generous family tables, and seats in the main room."
+          title="Dining spaces"
+          lead="Each dining area, how many it seats and what it offers."
           crumbs={[
             { label: "Home", href: "/" },
             { label: "Restaurant", href: "/restaurant" },

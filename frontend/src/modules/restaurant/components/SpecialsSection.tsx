@@ -39,7 +39,7 @@ export default function SpecialsSection({
       : {
           eyebrow: "Today Only",
           title: "Today's special menu",
-          lead: "Cooked around what arrived fresh this morning. It changes daily.",
+          lead: "What our kitchen has picked out for today.",
           Icon: Sparkles,
         };
 

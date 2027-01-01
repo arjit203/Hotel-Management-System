@@ -4,6 +4,38 @@ Format: newest entries on top. Categories: Added / Changed / Fixed / Security / 
 
 ---
 
+## [2027-01-01 j] — Clearable fields, no hardcoded business claims, honest ratings
+
+### Added
+- **Hotel and restaurant fields can be cleared** from the admin panel, like the hall's: star
+  rating, cost for two, restaurant WhatsApp, and SEO title and description. `PUT` accepts `null`
+  for these only. Required fields still cannot be cleared.
+- Settings → Contact: **Reception hours** and **WhatsApp number** are now live on the website.
+  Both existed but nothing read them. Left blank, they are not shown.
+
+### Fixed
+- **The restaurant showed 5 stars and "Newly opened" with no reviews.** Stars now appear only
+  with approved reviews. The review summary drew five full stars whatever the average, and
+  called on-site reviews "Google" reviews.
+- **A hotel saved without a rating became 3-star** through the schema default. It is now
+  unrated (`null`).
+- A saved cost for two of 0 looked empty in the admin form, so saving would have removed it.
+- Phone pages with sections sliding in from the right were about 6px too wide until scrolled, and every admin page 7px.
+- WhatsApp buttons no longer fall back to the ordinary phone number. With no WhatsApp number,
+  the button is hidden and the contact form opens an email instead.
+
+### Changed
+- **Business claims written into the website code are gone**: 24-hour reception and security,
+  valet, breakfast and pool, own kitchen, tastings, "1,200 guests", "four hundred
+  celebrations", visiting hours, call back in one working day, tax-inclusive prices, takeaway
+  and others. They now come from saved records, or are not shown. The default homepage points
+  and search description in `settings.defaults.ts` were rewritten for the same reason.
+- "Most chosen" and "Most requested" badges now say "Featured", which is what the switch means.
+
+No schema, booking, payment, refund or enquiry rule changed.
+
+---
+
 ## [2027-01-01 i] — AI tools verification and temporary sample data (dev only)
 
 ### Added

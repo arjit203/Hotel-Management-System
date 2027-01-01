@@ -11,18 +11,18 @@ import type { ValuePoint } from "@/components/sections/ValueProps";
 export const RESTAURANT_VALUE_POINTS: ValuePoint[] = [
   {
     icon: ChefHat,
-    title: "Cooked To Order",
-    desc: "Nothing sits under a lamp. Every dish leaves the pass the moment it's ready.",
+    title: "The Full Menu",
+    desc: "Every dish with its price, and a clear mark for vegetarian and non-vegetarian.",
   },
   {
     icon: Leaf,
-    title: "Sourced Daily",
-    desc: "Produce arrives each morning, which is why the specials board changes with it.",
+    title: "Timings Day By Day",
+    desc: "Opening hours for each day of the week, including any day we are closed.",
   },
   {
     icon: Users,
-    title: "Private & Family Dining",
-    desc: "Enclosed rooms for occasions that deserve their own space, and generous family seating.",
+    title: "Choose Your Seating",
+    desc: "See each dining area and how many it seats, then pick the one you want.",
   },
   {
     icon: CalendarCheck,

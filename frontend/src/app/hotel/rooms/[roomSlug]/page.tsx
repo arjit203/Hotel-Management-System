@@ -113,7 +113,7 @@ export default async function RoomDetailsPage({ params }: { params: { roomSlug: 
                 />
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <StarRating rating={hotel.starRating} size={13} />
+                  {hotel.starRating ? <StarRating rating={hotel.starRating} size={13} /> : null}
                   <span className="text-xs uppercase tracking-luxe text-warm-400">{hotel.name}</span>
                 </div>
 

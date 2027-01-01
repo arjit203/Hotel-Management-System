@@ -9,7 +9,7 @@ import PropertyUnavailable from "@/components/PropertyUnavailable";
 
 export const metadata: Metadata = {
   title: "Dining Offers",
-  description: "Seasonal set menus, early-sitting offers and occasion packages at 7 Vachan.",
+  description: "Current dining offers at 7 Vachan.",
   alternates: { canonical: "/restaurant/offers" },
 };
 
@@ -33,7 +33,7 @@ export default async function RestaurantOffersPage() {
         <PageHeader
           eyebrow="Dining Offers"
           title="Worth planning around"
-          lead="Set menus and occasion packages, available while they last."
+          lead="Current dining offers, available while they last."
           crumbs={[
             { label: "Home", href: "/" },
             { label: "Restaurant", href: "/restaurant" },

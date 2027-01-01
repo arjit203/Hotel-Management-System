@@ -1,20 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 
 // No dedicated "contact form submission" backend endpoint exists (still true —
 // the Hotel module's API surface has no contact route). Submitting opens a
 // pre-filled WhatsApp chat to the hotel's number instead of silently doing
 // nothing or requiring an unbuilt endpoint — fully functional today, and doubles
 // as the brief's WhatsApp CTA. The button says so explicitly so the guest is
-// never surprised by which app opens.
-export default function ContactForm({ whatsappNumber }: { whatsappNumber: string }) {
+// never surprised by which app opens. With no WhatsApp number saved, the same
+// form opens an email instead.
+export default function ContactForm({ whatsappNumber, email }: { whatsappNumber: string; email: string }) {
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const text = `Hi 7 Vachan, I'm ${form.name} (${form.email}${form.phone ? `, ${form.phone}` : ""}).\n\n${form.message}`;
+    if (!whatsappNumber) {
+      window.location.href = `mailto:${email}?subject=${encodeURIComponent("Website enquiry")}&body=${encodeURIComponent(text)}`;
+      return;
+    }
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, "_blank");
   }
 
@@ -72,10 +77,11 @@ export default function ContactForm({ whatsappNumber }: { whatsappNumber: string
 
       <div>
         <button type="submit" className="btn-primary group w-full sm:w-auto">
-          <MessageCircle size={15} /> Send Via WhatsApp
+          {whatsappNumber ? <MessageCircle size={15} /> : <Mail size={15} />}
+          {whatsappNumber ? "Send Via WhatsApp" : "Send By Email"}
         </button>
         <p className="mt-3 text-xs font-light text-warm-500">
-          Opens WhatsApp with your message ready to send.
+          Opens {whatsappNumber ? "WhatsApp" : "your email app"} with your message ready to send.
         </p>
       </div>
     </form>

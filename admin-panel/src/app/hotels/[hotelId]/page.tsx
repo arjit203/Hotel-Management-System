@@ -35,6 +35,7 @@ import OffersManager, { OfferItem } from "@/components/content/OffersManager";
 import FacilitiesPanel, { Facility } from "@/components/content/FacilitiesPanel";
 import FaqManager, { FaqItem } from "@/components/content/FaqManager";
 import ReviewsManager, { ReviewItem } from "@/components/content/ReviewsManager";
+import { clearable } from "@/lib/clearable";
 import { adminApi, formatApiError, publicGet, uploadImage } from "@/lib/api";
 import { useBusiness } from "@/lib/businessContext";
 import { currency, slugify, timeSlotLabel } from "@/lib/format";
@@ -51,7 +52,7 @@ interface HotelData {
   address: string;
   contactPhone: string;
   contactEmail: string;
-  starRating?: number;
+  starRating?: number | null;
   checkInTime?: string;
   checkOutTime?: string;
   amenities?: Facility[];
@@ -215,11 +216,11 @@ export default function ManageHotelPage() {
       address: hotelForm.address,
       contactPhone: hotelForm.contactPhone,
       contactEmail: hotelForm.contactEmail,
-      starRating: hotelForm.starRating ? Number(hotelForm.starRating) : undefined,
+      starRating: clearable(hotelForm.starRating, hotel?.starRating, Number),
       checkInTime: isClockTime(hotelForm.checkInTime) ? hotelForm.checkInTime : undefined,
       checkOutTime: isClockTime(hotelForm.checkOutTime) ? hotelForm.checkOutTime : undefined,
-      metaTitle: hotelForm.metaTitle || undefined,
-      metaDescription: hotelForm.metaDescription || undefined,
+      metaTitle: clearable(hotelForm.metaTitle, hotel?.metaTitle),
+      metaDescription: clearable(hotelForm.metaDescription, hotel?.metaDescription),
     });
     setSavingHotel(false);
 

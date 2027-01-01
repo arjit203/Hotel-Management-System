@@ -51,7 +51,7 @@ export default async function FaqsPage() {
             </span>
             <div>
               <h2 className="card-title">Still have a question?</h2>
-              <p className="body-muted mt-2">Our team replies personally, at any hour.</p>
+              <p className="body-muted mt-2">Ask us and our team will help.</p>
             </div>
             <Link href="/hotel/contact" className="btn-outline group">
               Contact Us <ArrowRight size={14} className="btn-arrow" />

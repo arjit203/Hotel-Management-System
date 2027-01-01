@@ -158,7 +158,9 @@ export const SETTING_DEFAULTS: Record<SettingCategory, Record<string, unknown>> 
     // ── These defaults are the copy the page rendered before it was made
     // editable, word for word. That is the contract: an install that never
     // opens Settings must look exactly as it did, so a default is a
-    // transcription, not an improvement. ──
+    // transcription, not an improvement. The exception is `valuePoints`: its old
+    // text promised facilities nobody had confirmed, so it now says only what the
+    // site itself does. ──
     heroEyebrow: "Hotel · Restaurant · Banquets",
     heroTitle: "7 Vachan",
     heroSubtitle:
@@ -184,23 +186,23 @@ export const SETTING_DEFAULTS: Record<SettingCategory, Record<string, unknown>> 
     valuePoints: [
       {
         icon: "MapPin",
-        title: "Everything On One Estate",
-        desc: "Stay, dine and celebrate without anyone leaving the grounds — the wedding party sleeps upstairs from the hall.",
+        title: "Stay, Dine, Celebrate",
+        desc: "A hotel, a restaurant and a marriage hall, all in one place online.",
       },
       {
         icon: "ChefHat",
-        title: "One Kitchen, Every Table",
-        desc: "The same chefs cook your room-service breakfast, your table at the restaurant and your wedding banquet. Never outsourced.",
+        title: "Menu And Tables Online",
+        desc: "Read the full menu and reserve a table online, with nothing to pay in advance.",
       },
       {
         icon: "HeartHandshake",
-        title: "One Team, Start To Finish",
-        desc: "A single manager owns your booking — the room, the dinner, the function — so nothing is explained twice.",
+        title: "We Call You Back",
+        desc: "Send a marriage hall enquiry and our team will call you to talk it through.",
       },
       {
         icon: "Clock",
-        title: "Round-the-Clock Service",
-        desc: "Reception never closes, and someone senior is always on the property. At 2am as much as at 2pm.",
+        title: "Live Room Availability",
+        desc: "See which rooms are free for your dates, and what they cost, before you book.",
       },
     ],
 
@@ -294,7 +296,7 @@ export const SETTING_DEFAULTS: Record<SettingCategory, Record<string, unknown>> 
     defaultTitle: "7 Vachan — Hotel, Restaurant & Banquets",
     titleTemplate: "%s · 7 Vachan",
     defaultDescription:
-      "Stay, dine and celebrate on one estate. Rooms, a full-service restaurant and a banquet hall under one roof.",
+      "Book a room, reserve a restaurant table or enquire about the marriage hall at 7 Vachan.",
     keywords: "",
     canonicalUrl: "",
     robotsIndex: true,

@@ -328,7 +328,7 @@ describe("saved records and FAQs", () => {
     const result = await info("hotel");
     expect(result.checkInTime).toBe("14:00");
     expect(result.bookingTerms.advancePaymentPercent).toBe(100);
-    expect(result.notConfirmed).toEqual(["check-out time", "facilities", "room types and prices"]);
+    expect(result.notConfirmed).toEqual(["star rating", "check-out time", "facilities", "room types and prices"]);
   });
 });
 

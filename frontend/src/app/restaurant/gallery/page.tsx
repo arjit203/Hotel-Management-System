@@ -8,7 +8,7 @@ import PropertyUnavailable from "@/components/PropertyUnavailable";
 
 export const metadata: Metadata = {
   title: "Restaurant Gallery",
-  description: "Photographs of the dining rooms, private spaces and dishes at 7 Vachan.",
+  description: "Photographs of the restaurant and its food at 7 Vachan.",
   alternates: { canonical: "/restaurant/gallery" },
 };
 
@@ -32,7 +32,7 @@ export default async function RestaurantGalleryPage() {
         <PageHeader
           eyebrow="The Room"
           title="Photo gallery"
-          lead="The dining rooms, the private spaces, and a few plates worth photographing."
+          lead="A look at the restaurant and its food."
           crumbs={[
             { label: "Home", href: "/" },
             { label: "Restaurant", href: "/restaurant" },

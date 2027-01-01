@@ -233,7 +233,7 @@ async function getHotelInfo() {
   ]);
   return {
     name: hotel.name,
-    starRating: hotel.starRating,
+    starRating: hotel.starRating ?? undefined,
     // From the hotel record, as on the website. Settings has its own check-in
     // time, but that field is marked "not yet active" and nothing reads it.
     checkInTime: hotel.checkInTime,
@@ -250,6 +250,7 @@ async function getHotelInfo() {
     })),
     bookingTerms: policies.hotel,
     notConfirmed: missingFacts({
+      "star rating": hotel.starRating,
       "check-in time": hotel.checkInTime,
       "check-out time": hotel.checkOutTime,
       facilities: hotel.amenities,

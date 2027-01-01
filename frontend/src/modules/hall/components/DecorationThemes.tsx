@@ -128,7 +128,7 @@ export default function DecorationThemes({
               {theme.isFeatured && (
                 <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-gold px-3 py-1.5 text-xs font-medium uppercase tracking-luxe text-ink">
                   <Sparkles size={11} />
-                  Most requested
+                  Featured
                 </span>
               )}
 

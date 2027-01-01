@@ -31,8 +31,7 @@ export default function FeaturedRooms({
         <div className="lg:col-span-5">
           <Reveal delay={0.15} distance={18}>
             <p className="lead">
-              Thoughtfully composed spaces where natural light, considered materials and quiet
-              detail come together.
+              Compare rooms by price, size and amenities, then check your dates.
             </p>
             <Link href="/hotel/rooms" className="link-arrow mt-6">
               View all rooms <ArrowRight size={14} />

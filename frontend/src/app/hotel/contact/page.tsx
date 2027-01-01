@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { BedDouble, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { getTheHotel } from "@/lib/hotel";
+import { getSettings, str } from "@/lib/settings";
 import MapPlaceholder from "@/components/MapPlaceholder";
 import ContactForm from "@/components/ContactForm";
 import PageHeader from "@/components/PageHeader";
@@ -9,7 +10,7 @@ import PropertyUnavailable from "@/components/PropertyUnavailable";
 
 export const metadata: Metadata = {
   title: "Contact Us",
-  description: "Get in touch with 7 Vachan — phone, email, WhatsApp, and location.",
+  description: "Get in touch with 7 Vachan — phone, email and location.",
   alternates: { canonical: "/hotel/contact" },
 };
 
@@ -28,7 +29,13 @@ export default async function ContactPage() {
   }
 
   const { hotel } = data;
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+  const settings = await getSettings();
+  const receptionHours = str(settings, "contact", "openingHours");
+  const whatsappNumber = (
+    str(settings, "contact", "whatsapp") ||
+    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+    ""
+  ).replace(/\D/g, "");
 
   return (
     <main>
@@ -36,7 +43,7 @@ export default async function ContactPage() {
         <PageHeader
           eyebrow="Get In Touch"
           title="Contact Us"
-          lead="However you prefer to reach us, someone is always here."
+          lead="Call, email or send us a message — whichever suits you."
           crumbs={[{ label: "Home", href: "/" }, { label: "Hotel", href: "/hotel" }, { label: "Contact" }]}
         />
 
@@ -74,13 +81,15 @@ export default async function ContactPage() {
                     </div>
                   </a>
                 </li>
-                <li className="flex items-start gap-4 py-5">
-                  <Clock size={17} strokeWidth={1.5} className="mt-0.5 shrink-0 text-gold" />
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-luxe text-warm-400">Reception</p>
-                    <p className="mt-1.5 font-light text-ink/80">Open 24 hours</p>
-                  </div>
-                </li>
+                {receptionHours && (
+                  <li className="flex items-start gap-4 py-5">
+                    <Clock size={17} strokeWidth={1.5} className="mt-0.5 shrink-0 text-gold" />
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-luxe text-warm-400">Reception</p>
+                      <p className="mt-1.5 font-light text-ink/80">{receptionHours}</p>
+                    </div>
+                  </li>
+                )}
               </ul>
 
               {whatsappNumber && (
@@ -99,7 +108,7 @@ export default async function ContactPage() {
           {/* ── Form ── */}
           <div className="lg:col-span-7">
             <Reveal direction="left" delay={0.1}>
-              <ContactForm whatsappNumber={whatsappNumber} />
+              <ContactForm whatsappNumber={whatsappNumber} email={hotel.contactEmail} />
             </Reveal>
           </div>
         </div>

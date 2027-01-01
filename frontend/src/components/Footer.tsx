@@ -27,7 +27,7 @@ const HOTEL_LINKS = [
 
 const RESTAURANT_LINKS = [
   { href: "/restaurant/menu", label: "Menu" },
-  { href: "/restaurant/dining", label: "Private Dining" },
+  { href: "/restaurant/dining", label: "Dining Spaces" },
   { href: "/restaurant/reserve", label: "Reserve A Table" },
   { href: "/restaurant/contact", label: "Restaurant Contact" },
 ];
@@ -107,12 +107,12 @@ export default async function Footer() {
           </Link>
 
           <ul className="mt-5 space-y-2.5 text-sm font-light">
-            <li className="flex items-start gap-2.5">
-              <MapPin size={14} className="mt-1 shrink-0 text-gold" />
-              <span className="text-cream/60">
-                {addressLine(settings) || hotel?.address || "Satna, Madhya Pradesh, India"}
-              </span>
-            </li>
+            {(addressLine(settings) || hotel?.address) && (
+              <li className="flex items-start gap-2.5">
+                <MapPin size={14} className="mt-1 shrink-0 text-gold" />
+                <span className="text-cream/60">{addressLine(settings) || hotel?.address}</span>
+              </li>
+            )}
             {(phone || email) && (
               <li className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 {/* Settings win over the hotel document: the footer speaks for the

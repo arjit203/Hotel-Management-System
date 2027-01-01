@@ -11,7 +11,7 @@ import MenuBrowser from "@/modules/restaurant/components/MenuBrowser";
 export const metadata: Metadata = {
   title: "Menu",
   description:
-    "Browse the full menu at 7 Vachan — starters, mains, breads and desserts, with vegetarian and chef's special selections.",
+    "Browse the full menu at 7 Vachan, with prices and vegetarian options marked.",
   alternates: { canonical: "/restaurant/menu" },
 };
 
@@ -37,7 +37,7 @@ export default async function RestaurantMenuPage() {
         <PageHeader
           eyebrow="The Menu"
           title="What we're cooking"
-          lead="Search it, filter it, or just read from the top. Prices are inclusive of taxes."
+          lead="Search it, filter it, or just read from the top."
           crumbs={[
             { label: "Home", href: "/" },
             { label: "Restaurant", href: "/restaurant" },
@@ -67,8 +67,7 @@ export default async function RestaurantMenuPage() {
             <div>
               <h2 className="card-title">Order Online</h2>
               <p className="body-muted mx-auto mt-2 max-w-sm">
-                Home delivery and takeaway ordering are coming soon. For now, reserve a table or
-                call us to arrange a takeaway.
+                Online ordering isn&apos;t available yet. For now, reserve a table or get in touch.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -76,7 +75,7 @@ export default async function RestaurantMenuPage() {
                 Reserve A Table <ArrowRight size={14} className="btn-arrow" />
               </Link>
               <Link href="/restaurant/contact" className="btn-outline group">
-                Call For Takeaway
+                Contact The Restaurant
               </Link>
             </div>
           </div>

@@ -68,12 +68,14 @@ export default async function AboutPage() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-6">
             <Reveal>
-              <div className="mb-7 flex items-center gap-3">
-                <StarRating rating={hotel.starRating} size={15} />
-                <span className="text-xs font-medium uppercase tracking-luxe text-warm-400">
-                  {hotel.starRating}-Star Hospitality
-                </span>
-              </div>
+              {hotel.starRating ? (
+                <div className="mb-7 flex items-center gap-3">
+                  <StarRating rating={hotel.starRating} size={15} />
+                  <span className="text-xs font-medium uppercase tracking-luxe text-warm-400">
+                    {hotel.starRating}-Star Hospitality
+                  </span>
+                </div>
+              ) : null}
 
               <p className="lead">{hotel.description}</p>
 

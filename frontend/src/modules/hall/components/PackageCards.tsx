@@ -80,7 +80,7 @@ export default function PackageCards({
                 {pkg.isFeatured && (
                   <span className="absolute right-5 top-5 flex items-center gap-1.5 rounded-full bg-gold px-3 py-1.5 text-xs font-medium uppercase tracking-luxe text-ink shadow-gold">
                     <Crown size={11} />
-                    Most chosen
+                    Featured
                   </span>
                 )}
 

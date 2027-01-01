@@ -6,6 +6,7 @@ import BookingForm from "@/modules/hotel/components/BookingForm";
 import PageHeader from "@/components/PageHeader";
 import Reveal from "@/components/motion/Reveal";
 import PropertyUnavailable from "@/components/PropertyUnavailable";
+import { getSettings, str } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Book Your Stay",
@@ -42,6 +43,8 @@ export default async function BookingPage({
     );
   }
   if (data.rooms.length === 0) return notFound();
+
+  const receptionHours = str(await getSettings(), "contact", "openingHours");
 
   // Pre-select the room passed via ?room=<slug> (e.g. from a Room Details page's
   // "Book Now" link); default to the first room if none/invalid.
@@ -91,7 +94,7 @@ export default async function BookingPage({
               >
                 {data.hotel.contactPhone}
               </a>
-              <p className="body-muted mt-1">Reception answers 24 hours.</p>
+              {receptionHours && <p className="body-muted mt-1">Reception: {receptionHours}</p>}
             </div>
           </Reveal>
         </aside>

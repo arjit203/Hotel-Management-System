@@ -26,7 +26,7 @@ interface Hotel {
   address: string;
   contactPhone?: string;
   contactEmail?: string;
-  starRating?: number;
+  starRating?: number | null;
   isActive: boolean;
 }
 

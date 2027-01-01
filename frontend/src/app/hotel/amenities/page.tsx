@@ -9,7 +9,7 @@ import PropertyUnavailable from "@/components/PropertyUnavailable";
 
 export const metadata: Metadata = {
   title: "Amenities",
-  description: "Explore the luxury amenities and facilities available at 7 Vachan.",
+  description: "Amenities and facilities available at 7 Vachan.",
   alternates: { canonical: "/hotel/amenities" },
 };
 

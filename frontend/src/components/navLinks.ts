@@ -62,7 +62,7 @@ export const NAV_LINKS: NavEntry[] = [
     children: [
       { href: "/restaurant", label: "Overview" },
       { href: "/restaurant/menu", label: "Menu" },
-      { href: "/restaurant/dining", label: "Private & Family Dining" },
+      { href: "/restaurant/dining", label: "Dining Spaces" },
       { href: "/restaurant/offers", label: "Dining Offers" },
       { href: "/restaurant/gallery", label: "Gallery" },
       { href: "/restaurant/reviews", label: "Reviews" },

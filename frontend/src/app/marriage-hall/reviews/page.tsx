@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `Reviews — Marriage Hall`,
     description:
       summary && summary.count > 0
-        ? `${summary.average.toFixed(1)} out of 5 from ${summary.count} families who celebrated at ${name}.`
+        ? `${summary.average.toFixed(1)} out of 5 from ${summary.count} ${summary.count === 1 ? "review" : "reviews"} of ${name}.`
         : `What families say about celebrating at ${name}.`,
   };
 }
@@ -44,7 +44,7 @@ export default async function MarriageHallReviewsPage() {
         <PageHeader
           eyebrow="In their words"
           title="Families who celebrated here"
-          lead="Every review below is from a family who held their function at this venue, and each one is published only after we have verified it."
+          lead="Reviews sent in through this website. Our team checks each one before it is published."
           crumbs={[
             { label: "Marriage Hall", href: "/marriage-hall" },
             { label: "Reviews" },

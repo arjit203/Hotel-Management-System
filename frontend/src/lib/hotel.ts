@@ -35,7 +35,8 @@ export interface HotelDetailsData {
     name: string;
     slug: string;
     description: string;
-    starRating: number;
+    /** null when the property is unrated. */
+    starRating: number | null;
     address: string;
     contactPhone: string;
     contactEmail: string;

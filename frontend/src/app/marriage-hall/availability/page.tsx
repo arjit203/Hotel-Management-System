@@ -36,7 +36,7 @@ export default async function MarriageHallAvailabilityPage() {
         <PageHeader
           eyebrow="Availability"
           title="Is your date free?"
-          lead="Pick your date on the calendar and tell us a little about the occasion. We will call you within one working day — nothing is charged and nothing is committed."
+          lead="Pick your date on the calendar and tell us a little about the occasion. We will call you to talk it through — nothing is charged and nothing is committed."
           crumbs={[
             { label: "Marriage Hall", href: "/marriage-hall" },
             { label: "Check your date" },
@@ -56,13 +56,13 @@ export default async function MarriageHallAvailabilityPage() {
               index={2}
               icon={<PhoneCall size={16} strokeWidth={1.5} />}
               title="We call you"
-              detail="An event manager talks through your functions, guest count and styling."
+              detail="We talk through your functions, guest count and styling."
             />
             <ProcessStep
               index={3}
               icon={<Sparkles size={16} strokeWidth={1.5} />}
               title="Visit the venue"
-              detail="Walk the hall and the lawn, meet the team, taste the food."
+              detail="See the spaces and meet the team."
             />
             <ProcessStep
               index={4}

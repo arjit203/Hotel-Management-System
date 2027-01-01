@@ -16,7 +16,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: "/marriage-hall/decorations" },
     title: `Decoration Themes — Marriage Hall`,
-    description: `Classic, Royal, Traditional, Modern, Floral, Luxury, Minimal and Outdoor decoration themes at ${name}, each with its own colour palette. Floral styling for the mandap, stage, entrance and ceiling.`,
+    description: [
+      `Decoration themes for weddings and functions at ${name}.`,
+      data?.decorationThemes.categories.length ? `${data.decorationThemes.categories.join(", ")}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
@@ -40,7 +45,7 @@ export default async function MarriageHallDecorationsPage() {
           <PageHeader
             eyebrow="Decoration"
             title="Choose how the room should feel"
-            lead="Eight styling directions, each with its own palette and its own character. Select a theme to see it in detail — and where we have the photograph, drag to compare the bare hall against the finished room."
+            lead="Each theme has its own palette and its own character. Select a theme to see it in detail — and where we have the photograph, drag to compare the bare hall against the finished room."
             crumbs={[
               { label: "Marriage Hall", href: "/marriage-hall" },
               { label: "Decoration" },
@@ -79,8 +84,7 @@ export default async function MarriageHallDecorationsPage() {
               />
               <Reveal delay={0.1}>
                 <p className="lead mt-5">
-                  Arranged fresh on the morning of your function — the entrance, the stage, the
-                  mandap, the tables, the ceiling and the light that holds it all together.
+                  Ideas for each part of the venue. Tell us which ones you like.
                 </p>
               </Reveal>
             </div>
@@ -105,7 +109,7 @@ export default async function MarriageHallDecorationsPage() {
               Bring it to us. Most of our best work started as a picture on someone&apos;s phone.
             </p>
             <Link href="/marriage-hall/availability" className="btn-primary group mt-8">
-              Talk to our decorator
+              Talk to our team
               <ArrowRight size={14} className="btn-arrow" />
             </Link>
           </Reveal>

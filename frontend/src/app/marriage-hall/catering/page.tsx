@@ -15,7 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: "/marriage-hall/catering" },
     title: `Catering & Dining — Marriage Hall`,
-    description: `Vegetarian and non-vegetarian menus, desserts, live counters and beverages at ${name}, with buffet, seated, VIP and family dining arrangements. Menus built with you.`,
+    description: [
+      `Catering for weddings and functions at ${name}.`,
+      data?.catering.categories.length ? `${data.catering.categories.join(", ")}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
@@ -45,7 +50,7 @@ export default async function MarriageHallCateringPage() {
           <PageHeader
             eyebrow="The kitchen"
             title="Food your guests will talk about"
-            lead="Cooked in our own kitchen by our own chefs — never outsourced to a contractor. Every menu is built with you and tasted before you commit to it."
+            lead="Tell us what you would like to serve, and our team will plan the menu with you."
             crumbs={[
               { label: "Marriage Hall", href: "/marriage-hall" },
               { label: "Catering & Dining" },
@@ -54,7 +59,7 @@ export default async function MarriageHallCateringPage() {
 
           {catering.entries.length === 0 ? (
             <p className="py-16 text-center font-light text-warm-500">
-              Our menus are being finalised. Call us and our chef will talk you through them.
+              Our menus are being finalised. Call us and we will talk you through them.
             </p>
           ) : (
             <ShowcaseSection
@@ -81,9 +86,7 @@ export default async function MarriageHallCateringPage() {
               <TextReveal as="h2" text="How the food reaches your guests" className="section-title" />
               <Reveal delay={0.1}>
                 <p className="lead mt-5">
-                  Buffet lines, seated rounds, a private enclosure for immediate family, or silver
-                  service for a smaller dinner. The arrangement changes how the evening feels as
-                  much as the menu does.
+                  The arrangement changes how the evening feels as much as the menu does.
                 </p>
               </Reveal>
             </div>
@@ -106,18 +109,18 @@ export default async function MarriageHallCateringPage() {
                 <ChefHat size={22} strokeWidth={1.5} />
               </span>
               <p className="font-display text-[1.75rem] leading-tight text-cream sm:text-3xl">
-                Taste it before you decide
+                Plan your menu with us
               </p>
               <p className="mt-4 text-[0.9375rem] font-light leading-relaxed text-cream/70">
-                We arrange a tasting for every confirmed wedding. Menus and pricing are put together
-                with you during your consultation — never quoted off a page.
+                Menus and pricing are put together with you once we know your date, your functions
+                and your guest list.
               </p>
             </Reveal>
 
             <Reveal delay={0.15}>
               <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
                 <Link href="/marriage-hall/availability" className="btn-gold group">
-                  Arrange a tasting
+                  Check your date
                   <ArrowRight size={14} className="btn-arrow" />
                 </Link>
                 <a

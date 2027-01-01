@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: "/marriage-hall/packages" },
     title: `Packages — Marriage Hall`,
-    description: `Wedding and event packages at ${name}. Each tier covers the venue, decoration, catering and service — adjusted around your family and guest list.`,
+    description: `Wedding and event packages at ${name}. See what each one includes, adjusted around your family and guest list.`,
   };
 }
 
@@ -41,7 +41,7 @@ export default async function MarriageHallPackagesPage() {
       <div className="container-luxe">
         <PageHeader
           eyebrow="Packages"
-          title="Four ways to celebrate"
+          title="Ways to celebrate"
           lead="Every package below is a starting point, not a fixed menu. We build the final arrangement around your rituals, your guest list and the functions you are hosting."
           crumbs={[
             { label: "Marriage Hall", href: "/marriage-hall" },
@@ -65,13 +65,11 @@ export default async function MarriageHallPackagesPage() {
           <div className="mx-auto max-w-3xl rounded-luxe border border-ink/10 bg-white px-8 py-9 text-center shadow-luxury">
             <p className="section-eyebrow justify-center">On pricing</p>
             <p className="lead mx-auto max-w-prose">
-              We quote each celebration individually. The cost of a wedding here depends on the
-              spaces you use, the guest count, the decoration you choose and how many functions you
-              are hosting — so a single figure on a web page would mislead more than it helps.
+              The final cost depends on the spaces you use, the guest count, the decoration you
+              choose and how many functions you are hosting, so we confirm it with you individually.
             </p>
             <p className="body-muted mx-auto mt-4 max-w-prose">
-              Send us an enquiry or call, and you will have a full written quotation after one
-              conversation. No payment is taken until you are ready.
+              Send us an enquiry or call, and our team will work out a quotation with you.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">

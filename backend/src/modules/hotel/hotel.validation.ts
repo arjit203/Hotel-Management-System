@@ -53,7 +53,12 @@ export const createHotelSchema = z.object({
   metaDescription: z.string().optional(),
 });
 
-export const updateHotelSchema = createHotelSchema.partial();
+// `null` clears an optional field. Required fields cannot be cleared.
+export const updateHotelSchema = createHotelSchema.partial().extend({
+  starRating: createHotelSchema.shape.starRating.nullable(),
+  metaTitle: createHotelSchema.shape.metaTitle.nullable(),
+  metaDescription: createHotelSchema.shape.metaDescription.nullable(),
+});
 
 // ---------- ROOM (admin) ----------
 export const createRoomSchema = z.object({

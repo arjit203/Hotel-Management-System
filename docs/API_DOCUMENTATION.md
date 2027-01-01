@@ -192,7 +192,7 @@ There is no read-only tier any more — a hotel manager reads and writes everyth
 | Method & Path | Roles | Purpose |
 |---|---|---|
 | `POST /` | hotel manager | Create hotel |
-| `PUT /:hotelId` | hotel manager | Update hotel |
+| `PUT /:hotelId` | hotel manager | Update hotel. `null` clears `starRating`, `metaTitle` or `metaDescription`; fields left out are not changed. An unrated hotel returns `starRating: null` |
 | `DELETE /:hotelId` | hotel manager | Soft-delete (deactivate) hotel — blocked if active rooms exist |
 | `POST /:hotelId/rooms` | hotel manager | Create room |
 | `GET /rooms/:roomId` | hotel manager | Get a single room's full details (used by Edit Room form) |
@@ -358,7 +358,7 @@ Ownership must be proved — the reference alone is shareable. A guest supplies 
 | Method | Path | Roles |
 |---|---|---|
 | POST | `/` | manager |
-| PUT, DELETE | `/:restaurantId` | manager |
+| PUT, DELETE | `/:restaurantId` | manager. `null` clears `whatsappNumber`, `averageCostForTwo`, `metaTitle` or `metaDescription` |
 | POST, DELETE | `/upload-image` | manager |
 | POST | `/:restaurantId/menu/categories` | manager |
 | PUT, DELETE | `/menu/categories/:categoryId` | manager |
